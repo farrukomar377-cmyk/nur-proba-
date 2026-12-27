@@ -17,7 +17,7 @@ jobs:
       - name: Файлы приложения
         run: |
           mkdir -p apk/www
-          cp -r *.js *.png index.html manifest.json teachers apk/www/
+          cp -r *.js *.css *.png index.html manifest.json teachers apk/www/
       - run: npm ci && npx cap sync android
         working-directory: apk
       - run: chmod +x gradlew && ./gradlew assembleDebug

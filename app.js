@@ -65,7 +65,7 @@ function welcome(){screen(el('div',{class:'card welcome','data-welcome':'1'},el(
  dock(btn('Начать',()=>{st.intro=true;save();newProfile()},'primary huge',{'data-next':'1'})))}
 const gradePick=(cur,fn)=>{const box=el('div',{class:'grid g5'},[1,2,3,4,5].map(n=>btn(String(n),ev=>{fn(n);for(const b of box.children){b.classList.remove('sel');b.setAttribute('aria-pressed','false')}ev.currentTarget.classList.add('sel');ev.currentTarget.setAttribute('aria-pressed','true')},n===cur?'sel':'',{'data-grade':n,'aria-label':n+' класс','aria-pressed':String(n===cur)})));return box};
 const avatarPick=(cur,fn)=>{const box=el('div',{class:'grid g4 avatars'},AVATARS.map(a=>btn(a,ev=>{fn(a);for(const b of box.children)b.classList.remove('sel');ev.currentTarget.classList.add('sel')},a===cur?'sel':'',{'data-ava':a})));return box};
-function newProfile(){let g=1,face=AVATARS[0];const name=el('input',{id:'name',maxlength:20,autocomplete:'off',enterkeyhint:'done','aria-label':'Имя или прозвище',onkeydown:e=>{if(e.key==='Enter')name.blur()}}),err=el('p',{class:'err'});
+function newProfile(){if(st.profiles.length>=License.maxProfiles())return License.paywall('profiles');let g=1,face=AVATARS[0];const name=el('input',{id:'name',maxlength:20,autocomplete:'off',enterkeyhint:'done','aria-label':'Имя или прозвище',onkeydown:e=>{if(e.key==='Enter')name.blur()}}),err=el('p',{class:'err'});
  screen(el('div',{class:'row'},logo(),el('h1',{},'Как тебя зовут?')),name,el('h2',{},'Выбери значок'),avatarPick(face,a=>face=a),el('h2',{},'В каком ты классе?'),gradePick(g,n=>g=n),err,
   dock(btn('Начать',()=>{const v=name.value.trim();if(!v){err.textContent='Напиши своё имя';return}const p={id:'p'+Date.now(),name:v,grade:g,avatar:face,done:{},secs:0};st.profiles.push(p);st.cur=p.id;save();map()},'primary huge',{'data-create':'1'}),
    st.profiles.length?btn('Назад',whoScreen,'small'):null));adult=true;if(st.profiles.length)back=whoScreen}
@@ -82,6 +82,7 @@ function map(){run=null;act=task=null;const p=me(),g=p.grade,list=levels(g),cur=
  screen(el('div',{class:'row between','data-home':'1'},el('div',{style:'flex:1;min-width:0'},el('h1',{},ava(p),p.name),el('p',{class:'mute'},`${g} класс · пройдено ${done} из ${list.length}`)),teacher(null,'explain')),
   el('div',{class:'bar'},el('i',{style:`width:${done/list.length*100}%`})),
   !saveOK&&el('p',{class:'mute'},'Телефон не даёт сохранять: после закрытия прогресс пропадёт.'),
+  License.banner(),
   limitHit()?el('p',{class:'msg','data-limit':'1'},'На сегодня хватит. Отдохни и приходи завтра.'):null,
   el('div',{class:'card'},el('div',{class:'path'},list.map(node))),
   el('div',{class:'grid g2'},btn('👥 Ученик',whoScreen,'small',{'data-who':'1'}),btn('👪 Родителям',parentGate,'small',{'data-par':'1'})),
@@ -89,7 +90,7 @@ function map(){run=null;act=task=null;const p=me(),g=p.grade,list=levels(g),cur=
  document.querySelector('.lesson.here')?.scrollIntoView?.({block:'nearest'})}
 
 /* ---- уровень: объяснение, пример вместе, пять задач, зачётная ---- */
-function openLevel(l){if(limitHit())return map();const r=rec(l);if(r?.ready&&!r.passed)return zachetIntro(l);startLevel(l)}
+function openLevel(l){if(limitHit())return map();if(!License.allows(l))return License.paywall();const r=rec(l);if(r?.ready&&!r.passed)return zachetIntro(l);startLevel(l)}
 const key=k=>JSON.stringify([k.q,k.pic,k.text,k.a,k.o&&k.o.slice().sort()]);
 function startLevel(l){const tasks=l.build();run={l,together:tasks[0],queue:tasks.slice(1).map(task=>({task,scored:true})),pos:0,score:0,errors:0,seen:tasks.map(key)};actStart('lvl',l);intro()}
 function topBar(label){const x=btn('✕',askLeave,'small',{'aria-label':'Выйти','data-exit':'1'});back=askLeave;
@@ -181,7 +182,7 @@ function levelDone(l,score){const g=l.g,list=levels(g),next=list[list.indexOf(l)
   dock(all?btn('🎓 Получить диплом',()=>diploma(g),'primary huge',{'data-diploma':'1'}):next&&!limitHit()?btn('Следующий уровень',()=>openLevel(next),'primary huge',{'data-nextlevel':'1'}):btn('К уровням',map,'primary huge')));back=map}
 function diploma(g){run=null;act=task=null;const p=me(),d=p.dip=p.dip||{};if(!d[g]){d[g]=Date.now();push(p,{k:'dip',g,at:d[g]})}save();const date=new Date(d[g]).toLocaleDateString('ru-RU');
  screen(el('div',{class:'card','data-dip':g,style:'align-items:center;text-align:center;border:4px double var(--gold)'},logo(),el('h1',{},'Диплом'),el('p',{},'Нур Мугаллым'),el('h2',{},p.name),el('p',{},`Пройдены все 10 уровней логики, ${g} класс`),stage(null,'happy'),el('p',{class:'mute'},date)),
-  g<5?el('p',{class:'mute'},`Родитель может перевести тебя в ${g+1} класс в разделе «Родителям».`):null,dock(btn('К уровням',map,'primary huge')));back=map}
+  g<5?el('p',{class:'mute'},`Родитель может перевести тебя в ${g+1} класс в разделе «Родителям».`):null,License.offer(),dock(btn('К уровням',map,'primary huge')));back=map}
 
 /* ---- раздел родителя ---- */
 const code6=()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return String(a[0]%1e6).padStart(6,'0')};
@@ -233,6 +234,7 @@ function parentScreen(){run=null;const p=migrate(me()),w=week(p),max=Math.max(1,
   btn('📋 Все действия ребёнка',()=>historyScreen(),'primary',{'data-history':'1'}),
   Object.keys(p.lv||{}).length?el('div',{class:'card','data-bylevel':'1'},el('h2',{},'Время по уровням'),Object.entries(p.lv).sort((a,b)=>b[1]-a[1]).map(([id,sec])=>el('div',{class:'kv'},el('span',{},levelName(id)),el('b',{},dur(sec))))):null,
   el('div',{class:'card'},el('h2',{},'Где трудности'),h.length?h.map(([k,s])=>el('div',{class:'kv'},el('span',{},typeTitle(k)),el('b',{},`${s.err} ${plural(s.err,'ошибка','ошибки','ошибок')}`))):el('p',{class:'mute'},'Пока трудностей не видно.')),
+  License.parentCard(),
   el('div',{class:'card'},el('h2',{},'Дневной лимит'),(()=>{const box=el('div',{class:'grid g4'},[0,15,30,45].map(m=>btn(m?`${m} мин`:'нет',ev=>{p.limit=m;save();for(const b of box.children)b.classList.remove('sel');ev.currentTarget.classList.add('sel')},(p.limit||0)===m?'small sel':'small',{'data-limit-set':m})));return box})()),
   el('div',{class:'card'},el('h2',{},'Класс'),gradePick(g,n=>{p.grade=n;save();parentScreen()})),
   complete(g)?btn('🎓 Диплом',()=>diploma(g)):null,
@@ -248,5 +250,5 @@ const begin=()=>st.profiles.length?(me()?map():whoScreen()):st.intro?newProfile(
 async function boot(){const P=prefs();if(P){try{const{value}=await Promise.race([P.get({key:KEY}),new Promise((ok,no)=>setTimeout(no,3000))]);
   const d=value&&JSON.parse(value);prefsReady=true;
   if(d&&(d.at||0)>(st.at||0)){st=Object.assign(st,d);try{localStorage.setItem(KEY,value)}catch(e){}}else if(st.profiles.length)save()}catch(e){}}
- begin()}
+ await License.init().catch(()=>{});begin()}
 boot();
