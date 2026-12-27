@@ -36,7 +36,7 @@ function sound(kind){if(st.sound===false)return;
   for(const[f,d]of NOTES[kind]){const o=actx.createOscillator(),g=actx.createGain(),t0=actx.currentTime+d;
    o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(kind==='no'?.07:.11,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+.35);
    o.connect(g).connect(actx.destination);o.start(t0);o.stop(t0+.4)}}catch(e){}}
-function screen(...kids){stopSound?.();stopSound=null;stopTimer();clearTimeout(voiceTimer);quiet();back=null;
+function screen(...kids){adult=false;stopSound?.();stopSound=null;stopTimer();clearTimeout(voiceTimer);quiet();back=null;
  $app.replaceChildren(el('div',{class:'band'}),...kids.flat().filter(Boolean));window.scrollTo(0,0)}
 const logo=()=>el('img',{class:'logo',src:'logo.png',alt:'Нур Мугаллым',width:'64',height:'64'});
 /* два учителя: по два уровня каждый */
@@ -56,10 +56,8 @@ const count=(g,p=me())=>levels(g).filter(l=>passed(l,p)).length;
 const complete=(g,p=me())=>count(g,p)===levels(g).length;
 const record=(l,p=me())=>p.done[l.id]=p.done[l.id]||{tries:0,errors:0};
 function stat(type,ok,errors){const p=me();p.stats=p.stats||{};const s=p.stats[type]=p.stats[type]||{n:0,ok:0,err:0};s.n++;if(ok)s.ok++;s.err+=errors;
- p.log=p.log||{};const d=p.log[today()]=p.log[today()]||{sec:0,n:0,ok:0};d.n++;if(ok)d.ok++}
-/* время считается, только пока открыт урок и приложение на экране */
-setInterval(()=>{const p=me();if(!p||!run||run.over||document.hidden)return;p.log=p.log||{};const d=p.log[today()]=p.log[today()]||{sec:0,n:0,ok:0};d.sec+=5;save()},5000);
-const secsToday=(p=me())=>p.log?.[today()]?.sec||0;
+ const d=dayRec(p);d.n++;if(ok)d.ok++}
+const secsToday=(p=me())=>{const d=p.log?.[today()];return d?.app??d?.sec??0};
 const limitHit=(p=me())=>p.limit>0&&secsToday(p)>=p.limit*60;
 
 /* ---- первые экраны ---- */
@@ -70,13 +68,13 @@ const avatarPick=(cur,fn)=>{const box=el('div',{class:'grid g4 avatars'},AVATARS
 function newProfile(){let g=1,face=AVATARS[0];const name=el('input',{id:'name',maxlength:20,autocomplete:'off',enterkeyhint:'done','aria-label':'Имя или прозвище',onkeydown:e=>{if(e.key==='Enter')name.blur()}}),err=el('p',{class:'err'});
  screen(el('div',{class:'row'},logo(),el('h1',{},'Как тебя зовут?')),name,el('h2',{},'Выбери значок'),avatarPick(face,a=>face=a),el('h2',{},'В каком ты классе?'),gradePick(g,n=>g=n),err,
   dock(btn('Начать',()=>{const v=name.value.trim();if(!v){err.textContent='Напиши своё имя';return}const p={id:'p'+Date.now(),name:v,grade:g,avatar:face,done:{},secs:0};st.profiles.push(p);st.cur=p.id;save();map()},'primary huge',{'data-create':'1'}),
-   st.profiles.length?btn('Назад',whoScreen,'small'):null));if(st.profiles.length)back=whoScreen}
-function whoScreen(){run=null;screen(el('div',{class:'row'},logo(),el('h1',{},'Кто занимается?')),
+   st.profiles.length?btn('Назад',whoScreen,'small'):null));adult=true;if(st.profiles.length)back=whoScreen}
+function whoScreen(){run=null;act=task=null;visit=null;screen(el('div',{class:'row'},logo(),el('h1',{},'Кто занимается?')),
  st.profiles.map(p=>btn([ava(p),`${p.name} · ${p.grade} класс`],()=>{st.cur=p.id;save();map()},'primary',{'data-pupil':p.id})),
- btn('➕ Новый ученик',newProfile))}
+ btn('➕ Новый ученик',newProfile));adult=true}
 
 /* ---- карта уровней ---- */
-function map(){run=null;const p=me(),g=p.grade,list=levels(g),cur=list.find(l=>unlocked(l)&&!passed(l)),done=count(g);
+function map(){run=null;act=task=null;const p=me(),g=p.grade,list=levels(g),cur=list.find(l=>unlocked(l)&&!passed(l)),done=count(g);
  const node=(l,i)=>{const open=unlocked(l),ok=passed(l),here=l===cur,r=rec(l);
   return el('div',{class:'skill'},el('button',{type:'button',class:'lesson'+(ok?' passed':'')+(here?' here':''),'data-id':l.id,disabled:!open,onclick:()=>openLevel(l),'aria-label':open?false:`${l.title}. Сначала пройди предыдущий уровень`},
    el('span',{class:'node','aria-hidden':'true'},ok?'✓':open?String(i+1):'🔒'),
@@ -93,14 +91,14 @@ function map(){run=null;const p=me(),g=p.grade,list=levels(g),cur=list.find(l=>u
 /* ---- уровень: объяснение, пример вместе, пять задач, зачётная ---- */
 function openLevel(l){if(limitHit())return map();const r=rec(l);if(r?.ready&&!r.passed)return zachetIntro(l);startLevel(l)}
 const key=k=>JSON.stringify([k.q,k.pic,k.text,k.a,k.o&&k.o.slice().sort()]);
-function startLevel(l){const tasks=l.build();run={l,together:tasks[0],queue:tasks.slice(1).map(task=>({task,scored:true})),pos:0,score:0,errors:0,seen:tasks.map(key)};intro()}
+function startLevel(l){const tasks=l.build();run={l,together:tasks[0],queue:tasks.slice(1).map(task=>({task,scored:true})),pos:0,score:0,errors:0,seen:tasks.map(key)};actStart('lvl',l);intro()}
 function topBar(label){const x=btn('✕',askLeave,'small',{'aria-label':'Выйти','data-exit':'1'});back=askLeave;
  return el('div',{class:'top'},x,el('div',{class:'grow'},el('span',{class:'mute'},label)))}
 function askLeave(){if(!run||run.over)return map();const kept=[...$app.childNodes],y=window.scrollY,prev=back,timed=run.timed;
- if(timed){stopTimer();return zachetIntro(run.l,'Задача заменится на новую.')}
+ if(timed){stopTimer();actEnd('left');return zachetIntro(run.l,'Задача заменится на новую.')}
  const close=()=>{overlays.pop();$app.replaceChildren(...kept);window.scrollTo(0,y);back=prev};
  quiet();overlays.push(close);$app.replaceChildren(el('div',{class:'band'}),el('div',{class:'card',style:'align-items:center;text-align:center','data-leave':'1'},teacher(run.l,'think','mid'),el('h1',{},'Выйти из уровня?'),el('p',{},'Задачи этого уровня начнутся заново.')),
-  dock(btn('Остаться',close,'primary huge',{'data-stay':'1'}),btn('Выйти',()=>{overlays.pop();map()},'',{'data-quit':'1'})))}
+  dock(btn('Остаться',close,'primary huge',{'data-stay':'1'}),btn('Выйти',()=>{overlays.pop();actEnd('exit');map()},'',{'data-quit':'1'})))}
 function intro(){const l=run.l,s=l.show[0];screen(topBar('Смотри и слушай'),el('h1',{},l.title),el('div',{class:'card'},el('div',{class:'row'},teacher(l,'explain'),el('p',{style:'flex:1;min-width:150px'},s.t)),bigNode(s.big),sayBtn(s.t)),boardBtn(l),
  dock(btn('Дальше',together,'primary huge',{'data-next':'1'})));back=askLeave;speakSoon(s.t)}
 function together(){taskScreen({task:run.together,scored:false},{together:true,done:step})}
@@ -115,18 +113,19 @@ function taskScreen(item,{together=false,timed=false,done}){const task=item.task
  const msg=el('div',{'aria-live':'polite'}),foot=el('div',{class:'grid'}),body=el('div',{class:'grid'}),help=el('div',{class:'grid'}),tools=el('div',{class:'tools'}),dots=el('div',{class:'dots','aria-hidden':'true'});
  const marks=()=>dots.replaceChildren(...run.queue.map(q=>el('span',{class:'dot '+(q.res||'')+(q===item?' cur':'')},q.res==='ok'?'✓':'')));
  const sol=solve(l,task);
+ taskStart(task,together);
  const card=(title,k,steps,attr)=>el('div',{class:'card example',[attr]:'1'},el('h2',{},title),k?el('div',{class:'grid'},k.text?el('p',{class:'text'},t(k.text)):null,el('p',{},el('b',{},k.q)),k.pic?picNode(k.kind||l.type,k.pic):null):null,steps.map(stepNode));
  /* похожий пример с другим ответом, чтобы не выдать ответ на текущую задачу */
  const similar=()=>{const pool=Array.from({length:40},()=>l.make(R(0,5))).filter(k=>(k.kind||l.type)===type&&key(k)!==key(task));
   const ans=k=>k.type==='input'?k.a:t(k.o[0]);return pool.find(k=>ans(k)!==ans(task))||pool[0]};
- let exampleShown=false;const showExample=()=>{if(exampleShown)return;const k=similar(),w=k&&solve(l,k);if(!w)return;exampleShown=true;help.replaceChildren(card('Похожий пример',k,w.s,'data-example'))};
+ let exampleShown=false;const showExample=()=>{if(exampleShown)return;const k=similar(),w=k&&solve(l,k);if(!w)return;exampleShown=true;if(wrong>1)helpUsed('example');help.replaceChildren(card('Похожий пример',k,w.s,'data-example'))};
  if(!together&&!timed){
   /* шаги решения без последнего: как думать, но не сам ответ */
   const steps=sol?.s.slice(0,-1)||[];if(steps.length){let n=0,box=null;const b=btn('👣 Подсказать шаг',()=>{if(locked||n>=steps.length)return;peeked=true;if(!box){box=card('Решение по шагам',null,[],'data-steps');box.append(el('p',{class:'mute'},'Это задание не засчитается.'));help.append(box)}box.append(stepNode(steps[n++]));if(n===steps.length)b.remove()},'small',{'data-step':'1'});tools.append(b)}}
  if(!timed)tools.append(btn('✏️ Черновик',()=>{if(pad){pad.remove();pad=null}else{pad=scratchPad();tools.after(pad);pad.scrollIntoView?.({block:'nearest'})}},'small',{'data-scratch':'1'}));
  const react=(sign,text)=>msg.replaceChildren(teacher(l,sign==='✓'?'happy':'think','mini'),el('span',{class:'sign','aria-hidden':'true'},sign),el('span',{},text));
  const next=()=>{foot.replaceChildren(btn('Дальше',done,'primary huge',{'data-next':'1'}));msg.scrollIntoView?.({block:'nearest'})};
- const end=ok=>{locked=true;tools.replaceChildren();if(!together&&!timed){const own=ok&&wrong===0&&!peeked;if(item.scored){if(own)run.score++;stat(type,own,wrong)}item.res=own?'ok':ok?'half':'no';marks();save()}};
+ const end=ok=>{locked=true;tools.replaceChildren();taskResult(together||timed?(ok?'ok':'no'):ok?(wrong===0&&!peeked?'self':'help'):'no');if(!together&&!timed){const own=ok&&wrong===0&&!peeked;if(item.scored){if(own)run.score++;stat(type,own,wrong)}item.res=own?'ok':ok?'half':'no';marks();save()}};
  const good=()=>{end(true);if(timed)return done(true);msg.className='msg ok pop';react('✓','Верно!');sound('ok');if(young)speakSoon('Верно!');
   help.replaceChildren();if(sol&&!peeked)tools.append(btn('📘 Как это решить',ev=>{ev.currentTarget.remove();help.replaceChildren(card('Как это решить',null,sol.s,'data-how'))},'small',{'data-how-btn':'1'}));next()};
  const bad=()=>{wrong++;sound('no');if(timed){end(false);return done(false)}run.errors++;msg.className='msg';
@@ -135,13 +134,13 @@ function taskScreen(item,{together=false,timed=false,done}){const task=item.task
   end(false);const again=!together&&item.scored;if(again)run.queue.push({task:l.make(run.pos),scored:false});
   react('💡',again?'Разберём похожий пример. Потом будет новое задание.':'Разберём похожий пример.');exampleShown=false;showExample();marks();next();return true};
  if(task.type==='choice'){const right=task.o[0];
-  const judge=(o,b)=>{if(locked)return;if(o===right){b.classList.remove('sel');b.classList.add('ok');good()}else{b.classList.remove('sel');b.classList.add('no');b.disabled=true;bad()}};
+  const judge=(o,b)=>{if(locked)return;taskAnswer(t(o),o===right);if(o===right){b.classList.remove('sel');b.classList.add('ok');good()}else{b.classList.remove('sel');b.classList.add('no');b.disabled=true;bad()}};
   body.append(el('div',{class:'grid'+(task.o.every(o=>t(o).length<6)?' g2':'')},sh(task.o).map((o,n)=>el('button',{type:'button',class:'opt','data-ok':o===right?'1':'0',onclick:ev=>{if(locked)return;const b=ev.currentTarget;
     if(!twoStep)return judge(o,b);body.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');chosen={o,b};checkBtn.disabled=false}},
    twoStep?el('span',{class:'letter','aria-hidden':'true'},'АБВГДЕ'[n]):null,t(o)))));
   if(twoStep){checkBtn=btn('Проверить',()=>{if(locked||!chosen)return;const{o,b}=chosen;chosen=null;checkBtn.disabled=true;judge(o,b)},'primary',{'data-check':'1'});checkBtn.disabled=true;foot.append(checkBtn)}}
  else{const f=el('input',{id:'ans',inputmode:'numeric',autocomplete:'off','aria-label':'Твой ответ',placeholder:'Твой ответ','data-a':task.a});
-  const go=()=>{if(locked)return;const v=f.value.replace(/\s/g,'');if(!v)return;if(v===task.a)good();else if(!bad())f.select()};
+  const go=()=>{if(locked)return;const v=f.value.replace(/\s/g,'');if(!v)return;taskAnswer(v,v===task.a);if(v===task.a)good();else if(!bad())f.select()};
   f.onkeydown=e=>{if(e.key==='Enter')go()};body.append(f);foot.append(btn('Проверить',go,'primary',{'data-check':'1'}))}
  const heard=task.text?`${t(task.text)} ${t(task.q)}`:t(task.q);
  const head=topBar(timed?'Зачётная задача':together?'Сначала вместе':`Задача ${Math.min(run.pos+1,run.queue.length)} из ${run.queue.length}`);
@@ -153,34 +152,34 @@ function taskScreen(item,{together=false,timed=false,done}){const task=item.task
 
 /* ---- итог тренировки и зачётная задача на время ---- */
 function finish(){const l=run.l,r=record(l),score=run.score,ok=score>=PASS;run.over=true;r.tries++;r.errors+=run.errors;r.last=score;
- if(ok){r.stars=Math.max(r.stars||0,score===5?3:2);if(!r.passed)r.ready=true}save();
+ if(ok){r.stars=Math.max(r.stars||0,score===5?3:2);if(!r.passed)r.ready=true}actEnd(score,{wait:ok&&!r.passed?1:0});save();
  if(ok&&!r.passed)return zachetIntro(l,`Самостоятельно решено ${score} из 5. Осталась зачётная задача.`);
  if(ok)return levelDone(l,score);
  screen(el('div',{class:'card',style:'align-items:center;text-align:center','data-finish':`${score}/5`},stage(l,'cheer'),el('h1',{},'Чуть-чуть не хватило'),el('p',{},`Самостоятельно решено ${score} из 5. Нужно ${PASS}.`),el('p',{class:'mute'},'Новые задачи уже ждут.')),
   btn('К уровням',map),dock(btn('Ещё раз',()=>openLevel(l),'primary huge',{'data-again':'1'})))}
 let timer=null;
 function stopTimer(){clearInterval(timer);timer=null;if(run)run.timed=false}
-function zachetIntro(l,note){run={l,over:true,queue:[],pos:0,score:0,errors:0};
+function zachetIntro(l,note){act=task=null;run={l,over:true,queue:[],pos:0,score:0,errors:0};
  const text=`Одна задача, ${TIMED_SEC} секунд, без подсказок. Если выйти из приложения, задача заменится.`;
  screen(el('div',{class:'card',style:'align-items:center;text-align:center','data-zachet':l.id},stage(l,'cheer'),el('h1',{},'Зачётная задача'),note?el('p',{class:'msg'},note):null,el('p',{},text),sayBtn(text)),
   btn('Сначала потренироваться ещё',()=>startLevel(l),'',{'data-practice':'1'}),btn('К уровням',map,'small'),
   dock(btn('Начать',()=>zachet(l),'primary huge',{'data-zgo':'1'})));back=map}
 function zachet(l){if(limitHit())return map();const seen=new Set();let task;for(let n=0;n<30;n++){task=l.make(R(0,5));if(!seen.has(key(task)))break}
- run={l,over:false,queue:[],pos:0,score:0,errors:0};
- const lose=why=>{const r=record(l);stopTimer();run.over=true;r.zfail=(r.zfail||0)+1;save();
+ run={l,over:false,queue:[],pos:0,score:0,errors:0};actStart('z',l);
+ const lose=why=>{if(why==='Время вышло')taskResult('time');actEnd(why==='Время вышло'?'time':'no');const r=record(l);stopTimer();run.over=true;r.zfail=(r.zfail||0)+1;save();
   screen(el('div',{class:'card',style:'align-items:center;text-align:center','data-zfail':'1'},stage(l,'cheer'),el('h1',{},why),el('p',{},'Попробуй с новой задачей.')),
    btn('Потренироваться',()=>startLevel(l)),btn('К уровням',map,'small'),dock(btn('Новая зачётная задача',()=>zachet(l),'primary huge',{'data-zgo':'1'})));back=map};
- taskScreen({task,scored:false},{timed:true,done:ok=>{stopTimer();if(!ok)return lose('Неверно');const r=record(l);run.over=true;r.passed=true;r.ready=false;save();levelDone(l,r.last)}});
+ taskScreen({task,scored:false},{timed:true,done:ok=>{stopTimer();if(!ok)return lose('Неверно');actEnd('ok');const r=record(l);run.over=true;r.passed=true;r.ready=false;save();levelDone(l,r.last)}});
  run.timed=true;const bar=document.querySelector('[data-timer] i'),end=Date.now()+TIMED_SEC*1000;
  timer=setInterval(()=>{const left=end-Date.now();if(bar)bar.style.width=Math.max(0,left/(TIMED_SEC*10))+'%';if(left<=0)lose('Время вышло')},250)}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&run?.timed){stopTimer();zachetIntro(run.l,'Ты выходил из приложения, поэтому задача заменится.')}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&run?.timed){stopTimer();actEnd('left');zachetIntro(run.l,'Ты выходил из приложения, поэтому задача заменится.')}});
 
 function levelDone(l,score){const g=l.g,list=levels(g),next=list[list.indexOf(l)+1],all=complete(g),stars=score===5?3:2;sound('win');
  screen(el('div',{class:'card',style:'align-items:center;text-align:center','data-finish':`${score}/5`,'data-passed':l.id},stage(l,'happy'),el('h1',{},'Уровень пройден!'),
    el('div',{class:'big stars',role:'img','aria-label':`${stars} из 3`},[1,2,3].map(n=>el('span',{style:`animation-delay:${n*.15}s`},n<=stars?'★':'☆'))),el('p',{},`Самостоятельно решено ${score} из 5.`),el('p',{},'Молодец! Ты хорошо постарался.')),
   btn('К уровням',map,'',{'data-home-btn':'1'}),
   dock(all?btn('🎓 Получить диплом',()=>diploma(g),'primary huge',{'data-diploma':'1'}):next&&!limitHit()?btn('Следующий уровень',()=>openLevel(next),'primary huge',{'data-nextlevel':'1'}):btn('К уровням',map,'primary huge')));back=map}
-function diploma(g){run=null;const p=me(),d=p.dip=p.dip||{};d[g]=d[g]||Date.now();save();const date=new Date(d[g]).toLocaleDateString('ru-RU');
+function diploma(g){run=null;act=task=null;const p=me(),d=p.dip=p.dip||{};if(!d[g]){d[g]=Date.now();push(p,{k:'dip',g,at:d[g]})}save();const date=new Date(d[g]).toLocaleDateString('ru-RU');
  screen(el('div',{class:'card','data-dip':g,style:'align-items:center;text-align:center;border:4px double var(--gold)'},logo(),el('h1',{},'Диплом'),el('p',{},'Нур Мугаллым'),el('h2',{},p.name),el('p',{},`Пройдены все 10 уровней логики, ${g} класс`),stage(null,'happy'),el('p',{class:'mute'},date)),
   g<5?el('p',{class:'mute'},`Родитель может перевести тебя в ${g+1} класс в разделе «Родителям».`):null,dock(btn('К уровням',map,'primary huge')));back=map}
 
@@ -191,8 +190,8 @@ const miss=(err,text)=>{if(++tries>=5){tries=0;lockUntil=Date.now()+60000;err.te
 const clearPin=()=>{st.pin=null;st.rec=null;st.recSeen=false;delete st.resetAt;save()};
 const digits=(id,label,n,enter)=>el('input',{id,type:'password',inputmode:'numeric',maxlength:n,autocomplete:'off','aria-label':label,placeholder:label,onkeydown:e=>{if(e.key==='Enter')enter()}});
 function recScreen(){screen(el('h1',{},'Код восстановления'),el('div',{class:'card',style:'text-align:center'},el('div',{class:'big','data-code':'1'},st.rec),el('p',{},'Запишите его и храните отдельно от ребёнка. Он понадобится, если забудете код.')),
- dock(btn('Записал',()=>{st.recSeen=true;save();parentScreen()},'primary huge',{'data-recdone':'1'})));back=map}
-function parentGate(){run=null;if(st.resetAt&&Date.now()>=st.resetAt)clearPin();
+ dock(btn('Записал',()=>{st.recSeen=true;save();parentScreen()},'primary huge',{'data-recdone':'1'})));adult=true;back=map}
+function parentGate(){run=null;act=task=null;if(st.resetAt&&Date.now()>=st.resetAt)clearPin();
  const err=el('p',{class:'err','aria-live':'polite'}),f=digits('pin','4 цифры',4,()=>go());
  function go(){if(Date.now()<lockUntil){err.textContent='Слишком много попыток. Подождите минуту.';return}if(!/^\d{4}$/.test(f.value)){err.textContent='Нужно 4 цифры';return}
   if(!st.pin){st.pin=f.value;st.rec=code6();st.recSeen=false;delete st.resetAt;save();return recScreen()}
@@ -201,42 +200,46 @@ function parentGate(){run=null;if(st.resetAt&&Date.now()>=st.resetAt)clearPin();
  screen(el('h1',{},'Для родителей'),el('p',{},st.pin?'Введите код':'Придумайте код из 4 цифр, чтобы ребёнок не открывал этот раздел.'),f,err,
   st.resetAt?el('p',{class:'msg'},`Сброс кода будет доступен ${new Date(st.resetAt).toLocaleDateString('ru-RU')}.`):null,
   st.pin?btn('Забыли код?',forgotScreen,'small'):null,
-  dock(btn('Открыть',go,'primary huge',{'data-open':'1'}),btn('Назад',map,'small')));back=map}
+  dock(btn('Открыть',go,'primary huge',{'data-open':'1'}),btn('Назад',map,'small')));adult=true;back=map}
 function forgotScreen(){const err=el('p',{class:'err','aria-live':'polite'}),f=digits('rec','6 цифр кода восстановления',6,()=>go());
  function go(){if(Date.now()<lockUntil)return;if(f.value!==st.rec)return miss(err,'Неверный код восстановления');tries=0;clearPin();parentGate()}
  screen(el('h1',{},'Забыли код?'),st.recSeen?el('div',{class:'card'},f,err,btn('Открыть',go,'primary')):null,
   el('div',{class:'card'},el('h2',{},'Нет кода восстановления?'),el('p',{},'Новый код можно задать через 3 дня. Если до этого ввести старый код, запрос отменится.'),btn('Запросить сброс',()=>{st.resetAt=st.resetAt||Date.now()+3*864e5;save();parentGate()},'small')),
-  btn('Назад',parentGate));back=parentGate}
+  btn('Назад',parentGate));adult=true;back=parentGate}
 const typeTitle=type=>LESSONS.find(l=>l.type===type)?.title||type;
 const hard=p=>Object.entries(p.stats||{}).filter(([,s])=>s.err>0&&s.ok<s.n).sort((a,b)=>b[1].err/b[1].n-a[1].err/a[1].n).slice(0,3);
-const week=p=>Array.from({length:7},(_,i)=>{const day=today()-6+i,d=p.log?.[day];return{day,min:Math.round((d?.sec||0)/60),n:d?.n||0,ok:d?.ok||0}});
+const week=p=>Array.from({length:7},(_,i)=>{const day=today()-6+i,d=p.log?.[day];return{day,sec:d?.app??d?.sec??0,min:Math.round((d?.app??d?.sec??0)/60),n:d?.n||0,ok:d?.ok||0}});
 function report(p){const w=week(p),g=p.grade,h=hard(p),n=Object.values(p.stats||{}).reduce((a,s)=>a+s.n,0),ok=Object.values(p.stats||{}).reduce((a,s)=>a+s.ok,0);
  return['Нур Мугаллым: итоги',`Ребёнок: ${p.name}, ${g} класс`,`Пройдено уровней: ${count(g,p)} из ${levels(g).length}`,
   ...levels(g).filter(l=>rec(l,p)?.tries).map(l=>{const r=rec(l,p);return`«${l.title}»: ${r.passed?'пройден':'не пройден'}, в последний раз ${r.last} из 5, попыток ${r.tries}, ошибок ${r.errors}`}),
-  `Задач решено самостоятельно: ${ok} из ${n}`,`Минут за 7 дней: ${w.reduce((a,d)=>a+d.min,0)}`,h.length?`Трудные типы: ${h.map(([k])=>typeTitle(k)).join(', ')}`:'Трудностей пока не видно'].join('\n')}
+  `Задач решено самостоятельно: ${ok} из ${n}`,`Всего в приложении: ${dur(p.total)}`,`Сегодня: ${dur(secsToday(p))}, за 7 дней: ${dur(w.reduce((a,d)=>a+d.sec,0))}`,h.length?`Трудные типы: ${h.map(([k])=>typeTitle(k)).join(', ')}`:'Трудностей пока не видно'].join('\n')}
 const sharer=()=>window.Capacitor?.isNativePlatform?.()?window.Capacitor.Plugins?.Share:null;
 function share(ev){const b=ev.currentTarget,text=report(me()),show=()=>{const x=el('textarea',{readonly:true,rows:9});x.value=text;b.after(x);x.select();b.disabled=true};
  const P=sharer();if(P)return P.share({text}).catch(()=>{});
  if(navigator.share)return navigator.share({text}).catch(e=>{if(e?.name!=='AbortError')show()});
  if(navigator.clipboard)return navigator.clipboard.writeText(text).then(()=>b.textContent='Скопировано',show);show()}
 const DAYNAME=['вс','пн','вт','ср','чт','пт','сб'];
-function parentScreen(){run=null;const p=me(),w=week(p),max=Math.max(1,...w.map(d=>d.min)),h=hard(p),n=Object.values(p.stats||{}).reduce((a,s)=>a+s.n,0),ok=Object.values(p.stats||{}).reduce((a,s)=>a+s.ok,0);
+function parentScreen(){run=null;const p=migrate(me()),w=week(p),max=Math.max(1,...w.map(d=>d.min)),h=hard(p),n=Object.values(p.stats||{}).reduce((a,s)=>a+s.n,0),ok=Object.values(p.stats||{}).reduce((a,s)=>a+s.ok,0);
  let armed=false;const g=p.grade;
  screen(el('h1',{},`${p.name}: успехи`),
   el('div',{class:'card','data-report':'1'},
    el('div',{class:'kv'},el('span',{},`Уровни, ${g} класс`),el('b',{},`${count(g)} из ${levels(g).length}`)),
    el('div',{class:'kv'},el('span',{},'Решено самостоятельно'),el('b',{},`${ok} из ${n}`)),
-   el('div',{class:'kv'},el('span',{},'Сегодня'),el('b',{},`${Math.round(secsToday(p)/60)} мин`)),
-   el('div',{class:'kv'},el('span',{},'За 7 дней'),el('b',{},`${w.reduce((a,d)=>a+d.min,0)} мин`)),
+   el('div',{class:'kv','data-total':'1'},el('span',{},'Всего в приложении'),el('b',{},dur(p.total))),
+   el('div',{class:'kv'},el('span',{},'Сегодня'),el('b',{},dur(secsToday(p)))),
+   el('div',{class:'kv'},el('span',{},'За 7 дней'),el('b',{},dur(w.reduce((a,d)=>a+d.sec,0)))),
+   el('span',{class:'mute'},'Минуты по дням:'),
    el('div',{style:'display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:96px','aria-hidden':'true'},w.map(d=>el('div',{style:'display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:2px'},el('span',{class:'mute'},String(d.min)),el('div',{style:`width:100%;border-radius:6px;background:var(--green);height:${Math.max(3,d.min/max*52)}px;opacity:${d.min?1:.25}`}),el('span',{class:'mute'},DAYNAME[new Date(d.day*864e5).getUTCDay()]))))),
+  btn('📋 Все действия ребёнка',()=>historyScreen(),'primary',{'data-history':'1'}),
+  Object.keys(p.lv||{}).length?el('div',{class:'card','data-bylevel':'1'},el('h2',{},'Время по уровням'),Object.entries(p.lv).sort((a,b)=>b[1]-a[1]).map(([id,sec])=>el('div',{class:'kv'},el('span',{},levelName(id)),el('b',{},dur(sec))))):null,
   el('div',{class:'card'},el('h2',{},'Где трудности'),h.length?h.map(([k,s])=>el('div',{class:'kv'},el('span',{},typeTitle(k)),el('b',{},`${s.err} ${plural(s.err,'ошибка','ошибки','ошибок')}`))):el('p',{class:'mute'},'Пока трудностей не видно.')),
   el('div',{class:'card'},el('h2',{},'Дневной лимит'),(()=>{const box=el('div',{class:'grid g4'},[0,15,30,45].map(m=>btn(m?`${m} мин`:'нет',ev=>{p.limit=m;save();for(const b of box.children)b.classList.remove('sel');ev.currentTarget.classList.add('sel')},(p.limit||0)===m?'small sel':'small',{'data-limit-set':m})));return box})()),
   el('div',{class:'card'},el('h2',{},'Класс'),gradePick(g,n=>{p.grade=n;save();parentScreen()})),
   complete(g)?btn('🎓 Диплом',()=>diploma(g)):null,
   btn('📤 Поделиться результатами',share,'primary',{'data-share':'1'}),
   btn(st.sound===false?'🔈 Звук выключен':'🔊 Звук включён',ev=>{st.sound=st.sound===false;save();ev.currentTarget.textContent=st.sound===false?'🔈 Звук выключен':'🔊 Звук включён'},'small'),
-  btn('Стереть прогресс этого ученика',ev=>{if(!armed){armed=true;ev.currentTarget.textContent='Нажмите ещё раз: прогресс будет стёрт';return}Object.assign(p,{done:{},stats:{},log:{},dip:{},secs:0});save();parentScreen()},'small'),
-  dock(btn('К уровням',map,'primary huge')));back=map}
+  btn('Стереть прогресс этого ученика',ev=>{if(!armed){armed=true;ev.currentTarget.textContent='Нажмите ещё раз: прогресс будет стёрт';return}Object.assign(p,{done:{},stats:{},log:{},dip:{},secs:0,total:0,history:[],lv:{}});visit=null;save();parentScreen()},'small'),
+  dock(btn('К уровням',map,'primary huge')));adult=true;back=map}
 
 /* ---- запуск ---- */
 const appPlugin=window.Capacitor?.isNativePlatform?.()?window.Capacitor.Plugins?.App:null;
