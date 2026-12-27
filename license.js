@@ -72,10 +72,10 @@ function buyButtons(tier){const text=message(tier),q=encodeURIComponent(text),ap
   C.telegram?link('Telegram',`https://t.me/${C.telegram}?text=${q}`):null,
   !(C.imo||C.sms||C.whatsapp||C.telegram)?el('p',{class:'mute'},'Контакты для покупки пока не указаны.'):null)}
 /* только для родителей: открывается из раздела под кодом */
-function plans(){const ready=LESSONS.some(l=>l.s!=='l');
+function plans(){const ready=[...new Set(LESSONS.filter(l=>l.s==='m').map(l=>l.g))];
  screen(el('h1',{},'Тарифы'),
   el('p',{},'Бесплатно: вся логика, первые 3 урока каждого платного предмета, 1 ребёнок.'),
-  ready?null:el('p',{class:'msg'},'Туркменский, математика и английский ещё готовятся.'),
+  el('p',{class:'msg'},ready.length?`Из платного сейчас готова только математика: ${ready.join(', ')} класс. Остальное готовится.`:'Туркменский, математика и английский ещё готовятся.'),
   Object.entries(TIERS).map(([id,x])=>el('div',{class:'card pw-plan','data-plan':id},
    el('div',{class:'kv'},el('h2',{},`${x.days} дней`),el('b',{},C.prices[id]||'цену уточните')),el('p',{},x.text),el('span',{class:'mute'},'Купить код:'),buyButtons(id))),
   dock(btn('Назад',parentScreen,'primary huge')));adult=true;back=parentScreen}

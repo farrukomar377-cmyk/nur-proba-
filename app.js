@@ -40,7 +40,7 @@ function screen(...kids){adult=false;stopSound?.();stopSound=null;stopTimer();cl
  $app.replaceChildren(el('div',{class:'band'}),...kids.flat().filter(Boolean));window.scrollTo(0,0)}
 const logo=()=>el('img',{class:'logo',src:'logo.png',alt:'Нур Мугаллым',width:'64',height:'64'});
 /* два учителя: по два уровня каждый */
-const tutor=l=>l?['w','m'][Math.floor(levels(l.g).indexOf(l)/2)%2]:(today()%2?'m':'w');
+const tutor=l=>l?['w','m'][Math.floor(levels(l.g,l.s).indexOf(l)/2)%2]:(today()%2?'m':'w');
 function teacher(l,mood='happy',cls='',who=tutor(l)){return el('img',{class:('teacher '+cls).trim(),src:`teachers/${who}-${mood}.webp`,alt:who==='w'?'Учительница':'Учитель','data-teacher':who,'data-mood':mood,width:'96',height:'96'})}
 const stage=(l,mood)=>el('div',{class:'stage'},picture(ART.scene),teacher(l,mood,'big'));
 const AVATARS=['🐎','🐪','🐈','🦉','🚀','⚽','🌷','⭐'];
@@ -48,12 +48,15 @@ const ava=p=>el('span',{class:'ava'},AVATARS.includes(p.avatar)?p.avatar:'⭐');
 const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<10||n%100>20)?b:c;
 
 /* ---- уровни и успехи ---- */
-const levels=g=>LESSONS.filter(l=>l.g===g);
+const SUBJ={l:'Логика',m:'Математика'}, SUBJ_ICON={l:'🧩',m:'🔢'};
+const subjects=g=>Object.keys(SUBJ).filter(s=>LESSONS.some(l=>l.g===g&&l.s===s));
+const subjOf=(p=me())=>p?.subj&&subjects(p.grade).includes(p.subj)?p.subj:'l';
+const levels=(g,s=subjOf())=>LESSONS.filter(l=>l.g===g&&l.s===s);
 const rec=(l,p=me())=>p.done[l.id];
 const passed=(l,p=me())=>!!p.done[l.id]?.passed;
 const unlocked=(l,p=me())=>!l.prev||passed(l,p)||!!p.done[l.prev]?.passed;
-const count=(g,p=me())=>levels(g).filter(l=>passed(l,p)).length;
-const complete=(g,p=me())=>count(g,p)===levels(g).length;
+const count=(g,p=me(),s=subjOf(p))=>levels(g,s).filter(l=>passed(l,p)).length;
+const complete=(g,p=me(),s=subjOf(p))=>count(g,p,s)===levels(g,s).length;
 const record=(l,p=me())=>p.done[l.id]=p.done[l.id]||{tries:0,errors:0};
 function stat(type,ok,errors){const p=me();p.stats=p.stats||{};const s=p.stats[type]=p.stats[type]||{n:0,ok:0,err:0};s.n++;if(ok)s.ok++;s.err+=errors;
  const d=dayRec(p);d.n++;if(ok)d.ok++}
@@ -78,20 +81,22 @@ function map(){run=null;act=task=null;const p=me(),g=p.grade,list=levels(g),cur=
  const node=(l,i)=>{const open=unlocked(l),ok=passed(l),here=l===cur,r=rec(l);
   return el('div',{class:'skill'},el('button',{type:'button',class:'lesson'+(ok?' passed':'')+(here?' here':''),'data-id':l.id,disabled:!open,onclick:()=>openLevel(l),'aria-label':open?false:`${l.title}. Сначала пройди предыдущий уровень`},
    el('span',{class:'node','aria-hidden':'true'},ok?'✓':open?String(i+1):'🔒'),
-   el('span',{class:'grow'},here?el('span',{class:'flag'},'Ты здесь'):null,el('span',{},l.title),ok&&r?.stars?el('span',{class:'mute'},'★'.repeat(r.stars)):r?.ready?el('span',{class:'mute'},'Осталась зачётная задача'):null)))};
+   el('span',{class:'grow'},here?el('span',{class:'flag'},'Ты здесь'):null,el('span',{},l.title),!License.allows(l)?el('span',{class:'mute'},'💎 по подписке'):null,ok&&r?.stars?el('span',{class:'mute'},'★'.repeat(r.stars)):r?.ready?el('span',{class:'mute'},'Осталась зачётная задача'):null)))};
  screen(el('div',{class:'row between','data-home':'1'},el('div',{style:'flex:1;min-width:0'},el('h1',{},ava(p),p.name),el('p',{class:'mute'},`${g} класс · пройдено ${done} из ${list.length}`)),teacher(null,'explain')),
+  subjects(g).length>1?el('div',{class:'grid g2'},subjects(g).map(s=>btn(`${SUBJ_ICON[s]} ${SUBJ[s]}`,()=>{p.subj=s;save();map()},s===subjOf()?'small sel':'small',{'data-subj':s,'aria-pressed':String(s===subjOf())}))):null,
   el('div',{class:'bar'},el('i',{style:`width:${done/list.length*100}%`})),
   !saveOK&&el('p',{class:'mute'},'Телефон не даёт сохранять: после закрытия прогресс пропадёт.'),
   License.banner(),
   limitHit()?el('p',{class:'msg','data-limit':'1'},'На сегодня хватит. Отдохни и приходи завтра.'):null,
   el('div',{class:'card'},el('div',{class:'path'},list.map(node))),
   el('div',{class:'grid g2'},btn('👥 Ученик',whoScreen,'small',{'data-who':'1'}),btn('👪 Родителям',parentGate,'small',{'data-par':'1'})),
-  dock(complete(g)?btn('🎓 Мой диплом',()=>diploma(g),'primary huge',{'data-diploma':'1'}):cur?btn(`${done?'Продолжить':'Начать'}: ${cur.title}`,()=>openLevel(cur),'primary huge',{'data-continue':cur.id}):null));
+  dock(complete(g)?btn('🎓 Мой диплом',()=>diploma(g,subjOf()),'primary huge',{'data-diploma':'1'}):cur?btn(`${done?'Продолжить':'Начать'}: ${cur.title}`,()=>openLevel(cur),'primary huge',{'data-continue':cur.id}):null));
  document.querySelector('.lesson.here')?.scrollIntoView?.({block:'nearest'})}
 
 /* ---- уровень: объяснение, пример вместе, пять задач, зачётная ---- */
 function openLevel(l){if(limitHit())return map();if(!License.allows(l))return License.paywall();const r=rec(l);if(r?.ready&&!r.passed)return zachetIntro(l);startLevel(l)}
-const key=k=>JSON.stringify([k.q,k.pic,k.text,k.a,k.o&&k.o.slice().sort()]);
+const figure=code=>{const d=el('div',{class:'figure'});d.innerHTML=code;return d};
+const key=k=>JSON.stringify([k.q,k.pic,k.svg,k.text,k.a,k.o&&k.o.slice().sort()]);
 function startLevel(l){const tasks=l.build();run={l,together:tasks[0],queue:tasks.slice(1).map(task=>({task,scored:true})),pos:0,score:0,errors:0,seen:tasks.map(key)};actStart('lvl',l);intro()}
 function topBar(label){const x=btn('✕',askLeave,'small',{'aria-label':'Выйти','data-exit':'1'});back=askLeave;
  return el('div',{class:'top'},x,el('div',{class:'grow'},el('span',{class:'mute'},label)))}
@@ -115,7 +120,7 @@ function taskScreen(item,{together=false,timed=false,done}){const task=item.task
  const marks=()=>dots.replaceChildren(...run.queue.map(q=>el('span',{class:'dot '+(q.res||'')+(q===item?' cur':'')},q.res==='ok'?'✓':'')));
  const sol=solve(l,task);
  taskStart(task,together);
- const card=(title,k,steps,attr)=>el('div',{class:'card example',[attr]:'1'},el('h2',{},title),k?el('div',{class:'grid'},k.text?el('p',{class:'text'},t(k.text)):null,el('p',{},el('b',{},k.q)),k.pic?picNode(k.kind||l.type,k.pic):null):null,steps.map(stepNode));
+ const card=(title,k,steps,attr)=>el('div',{class:'card example',[attr]:'1'},el('h2',{},title),k?el('div',{class:'grid'},k.text?el('p',{class:'text'},t(k.text)):null,el('p',{},el('b',{},k.q)),k.pic?picNode(k.kind||l.type,k.pic):null,k.svg?figure(k.svg):null):null,steps.map(stepNode));
  /* похожий пример с другим ответом, чтобы не выдать ответ на текущую задачу */
  const similar=()=>{const pool=Array.from({length:40},()=>l.make(R(0,5))).filter(k=>(k.kind||l.type)===type&&key(k)!==key(task));
   const ans=k=>k.type==='input'?k.a:t(k.o[0]);return pool.find(k=>ans(k)!==ans(task))||pool[0]};
@@ -148,7 +153,7 @@ function taskScreen(item,{together=false,timed=false,done}){const task=item.task
  if(!together&&!timed){marks();head.querySelector('.grow').append(dots)}
  screen(head,timed?el('div',{class:'bar big-bar','data-timer':'1'},el('i',{style:'width:100%'})):null,
   el('div',{class:'card'+(young?' young':'')},task.text?el('p',{class:'text'},t(task.text)):null,el('h2',{},t(task.q)),sayBtn(heard),
-   task.pic?picNode(type,task.pic):null,together?el('p',{class:'msg'},`Подсказка: ${(task.hints||l.hints)[0]}`):null,body),tools,help,dock(msg,foot));
+   task.pic?picNode(type,task.pic):null,task.svg?figure(task.svg):null,together?el('p',{class:'msg'},`Подсказка: ${(task.hints||l.hints)[0]}`):null,body),tools,help,dock(msg,foot));
  back=askLeave;if(young)speakSoon(heard)}
 
 /* ---- итог тренировки и зачётная задача на время ---- */
@@ -175,14 +180,16 @@ function zachet(l){if(limitHit())return map();const seen=new Set();let task;for(
  timer=setInterval(()=>{const left=end-Date.now();if(bar)bar.style.width=Math.max(0,left/(TIMED_SEC*10))+'%';if(left<=0)lose('Время вышло')},250)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&run?.timed){stopTimer();actEnd('left');zachetIntro(run.l,'Ты выходил из приложения, поэтому задача заменится.')}});
 
-function levelDone(l,score){const g=l.g,list=levels(g),next=list[list.indexOf(l)+1],all=complete(g),stars=score===5?3:2;sound('win');
+function levelDone(l,score){const g=l.g,s=l.s,list=levels(g,s),next=list[list.indexOf(l)+1],all=complete(g,me(),s),stars=score===5?3:2;sound('win');
  screen(el('div',{class:'card',style:'align-items:center;text-align:center','data-finish':`${score}/5`,'data-passed':l.id},stage(l,'happy'),el('h1',{},'Уровень пройден!'),
    el('div',{class:'big stars',role:'img','aria-label':`${stars} из 3`},[1,2,3].map(n=>el('span',{style:`animation-delay:${n*.15}s`},n<=stars?'★':'☆'))),el('p',{},`Самостоятельно решено ${score} из 5.`),el('p',{},'Молодец! Ты хорошо постарался.')),
   btn('К уровням',map,'',{'data-home-btn':'1'}),
-  dock(all?btn('🎓 Получить диплом',()=>diploma(g),'primary huge',{'data-diploma':'1'}):next&&!limitHit()?btn('Следующий уровень',()=>openLevel(next),'primary huge',{'data-nextlevel':'1'}):btn('К уровням',map,'primary huge')));back=map}
-function diploma(g){run=null;act=task=null;const p=me(),d=p.dip=p.dip||{};if(!d[g]){d[g]=Date.now();push(p,{k:'dip',g,at:d[g]})}save();const date=new Date(d[g]).toLocaleDateString('ru-RU');
- screen(el('div',{class:'card','data-dip':g,style:'align-items:center;text-align:center;border:4px double var(--gold)'},logo(),el('h1',{},'Диплом'),el('p',{},'Нур Мугаллым'),el('h2',{},p.name),el('p',{},`Пройдены все 10 уровней логики, ${g} класс`),stage(null,'happy'),el('p',{class:'mute'},date)),
-  g<5?el('p',{class:'mute'},`Родитель может перевести тебя в ${g+1} класс в разделе «Родителям».`):null,License.offer(),dock(btn('К уровням',map,'primary huge')));back=map}
+  dock(all?btn('🎓 Получить диплом',()=>diploma(g,s),'primary huge',{'data-diploma':'1'}):next&&!limitHit()?btn('Следующий уровень',()=>openLevel(next),'primary huge',{'data-nextlevel':'1'}):btn('К уровням',map,'primary huge')));back=map}
+function diploma(g,s='l'){run=null;act=task=null;
+ if(!License.namedDiploma(s)){screen(el('div',{class:'card pw-lock','data-nodip':s},el('div',{class:'big'},'🎓'),el('h1',{},'Все уровни пройдены!'),el('p',{},'Именной диплом по этому предмету входит в тариф на 270 дней. Позови родителей.')),dock(btn('Я родитель',parentGate,'primary huge'),btn('К уровням',map,'small')));back=map;return}
+ const p=me(),d=p.dip=p.dip||{},at=s==='l'?g:s+g;if(!d[at]){d[at]=Date.now();push(p,{k:'dip',g,s,at:d[at]})}save();const date=new Date(d[at]).toLocaleDateString('ru-RU');
+ screen(el('div',{class:'card','data-dip':at,style:'align-items:center;text-align:center;border:4px double var(--gold)'},logo(),el('h1',{},'Диплом'),el('p',{},'Нур Мугаллым'),el('h2',{},p.name),el('p',{},`Пройдены все 10 уровней: ${SUBJ[s].toLowerCase()}, ${g} класс`),stage(null,'happy'),el('p',{class:'mute'},date)),
+  g<5?el('p',{class:'mute'},`Родитель может перевести тебя в ${g+1} класс в разделе «Родителям».`):null,s==='l'?License.offer():null,dock(btn('К уровням',map,'primary huge')));back=map}
 
 /* ---- раздел родителя ---- */
 const code6=()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return String(a[0]%1e6).padStart(6,'0')};
@@ -211,8 +218,8 @@ const typeTitle=type=>LESSONS.find(l=>l.type===type)?.title||type;
 const hard=p=>Object.entries(p.stats||{}).filter(([,s])=>s.err>0&&s.ok<s.n).sort((a,b)=>b[1].err/b[1].n-a[1].err/a[1].n).slice(0,3);
 const week=p=>Array.from({length:7},(_,i)=>{const day=today()-6+i,d=p.log?.[day];return{day,sec:d?.app??d?.sec??0,min:Math.round((d?.app??d?.sec??0)/60),n:d?.n||0,ok:d?.ok||0}});
 function report(p){const w=week(p),g=p.grade,h=hard(p),n=Object.values(p.stats||{}).reduce((a,s)=>a+s.n,0),ok=Object.values(p.stats||{}).reduce((a,s)=>a+s.ok,0);
- return['Нур Мугаллым: итоги',`Ребёнок: ${p.name}, ${g} класс`,`Пройдено уровней: ${count(g,p)} из ${levels(g).length}`,
-  ...levels(g).filter(l=>rec(l,p)?.tries).map(l=>{const r=rec(l,p);return`«${l.title}»: ${r.passed?'пройден':'не пройден'}, в последний раз ${r.last} из 5, попыток ${r.tries}, ошибок ${r.errors}`}),
+ return['Нур Мугаллым: итоги',`Ребёнок: ${p.name}, ${g} класс`,...subjects(g).map(s=>`${SUBJ[s]}: пройдено уровней ${count(g,p,s)} из ${levels(g,s).length}`),
+  ...subjects(g).flatMap(s=>levels(g,s)).filter(l=>rec(l,p)?.tries).map(l=>{const r=rec(l,p);return`«${l.title}»: ${r.passed?'пройден':'не пройден'}, в последний раз ${r.last} из 5, попыток ${r.tries}, ошибок ${r.errors}`}),
   `Задач решено самостоятельно: ${ok} из ${n}`,`Всего в приложении: ${dur(p.total)}`,`Сегодня: ${dur(secsToday(p))}, за 7 дней: ${dur(w.reduce((a,d)=>a+d.sec,0))}`,h.length?`Трудные типы: ${h.map(([k])=>typeTitle(k)).join(', ')}`:'Трудностей пока не видно'].join('\n')}
 const sharer=()=>window.Capacitor?.isNativePlatform?.()?window.Capacitor.Plugins?.Share:null;
 function share(ev){const b=ev.currentTarget,text=report(me()),show=()=>{const x=el('textarea',{readonly:true,rows:9});x.value=text;b.after(x);x.select();b.disabled=true};
@@ -224,7 +231,7 @@ function parentScreen(){run=null;const p=migrate(me()),w=week(p),max=Math.max(1,
  let armed=false;const g=p.grade;
  screen(el('h1',{},`${p.name}: успехи`),
   el('div',{class:'card','data-report':'1'},
-   el('div',{class:'kv'},el('span',{},`Уровни, ${g} класс`),el('b',{},`${count(g)} из ${levels(g).length}`)),
+   subjects(g).map(s=>el('div',{class:'kv'},el('span',{},`${SUBJ[s]}, ${g} класс`),el('b',{},`${count(g,p,s)} из ${levels(g,s).length}`))),
    el('div',{class:'kv'},el('span',{},'Решено самостоятельно'),el('b',{},`${ok} из ${n}`)),
    el('div',{class:'kv','data-total':'1'},el('span',{},'Всего в приложении'),el('b',{},dur(p.total))),
    el('div',{class:'kv'},el('span',{},'Сегодня'),el('b',{},dur(secsToday(p)))),
@@ -237,7 +244,7 @@ function parentScreen(){run=null;const p=migrate(me()),w=week(p),max=Math.max(1,
   License.parentCard(),
   el('div',{class:'card'},el('h2',{},'Дневной лимит'),(()=>{const box=el('div',{class:'grid g4'},[0,15,30,45].map(m=>btn(m?`${m} мин`:'нет',ev=>{p.limit=m;save();for(const b of box.children)b.classList.remove('sel');ev.currentTarget.classList.add('sel')},(p.limit||0)===m?'small sel':'small',{'data-limit-set':m})));return box})()),
   el('div',{class:'card'},el('h2',{},'Класс'),gradePick(g,n=>{p.grade=n;save();parentScreen()})),
-  complete(g)?btn('🎓 Диплом',()=>diploma(g)):null,
+  subjects(g).filter(s=>complete(g,p,s)).map(s=>btn(`🎓 Диплом: ${SUBJ[s].toLowerCase()}`,()=>diploma(g,s))),
   btn('📤 Поделиться результатами',share,'primary',{'data-share':'1'}),
   btn(st.sound===false?'🔈 Звук выключен':'🔊 Звук включён',ev=>{st.sound=st.sound===false;save();ev.currentTarget.textContent=st.sound===false?'🔈 Звук выключен':'🔊 Звук включён'},'small'),
   btn('Стереть прогресс этого ученика',ev=>{if(!armed){armed=true;ev.currentTarget.textContent='Нажмите ещё раз: прогресс будет стёрт';return}Object.assign(p,{done:{},stats:{},log:{},dip:{},secs:0,total:0,history:[],lv:{}});visit=null;save();parentScreen()},'small'),

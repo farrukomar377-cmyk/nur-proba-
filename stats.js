@@ -35,12 +35,12 @@ function dur(sec){const s=Math.round(sec||0);if(s<60)return`${s} с`;const m=Mat
 const HELP={say:'озвучка',step:'подсказка по шагам',similar:'похожий пример',example:'разбор похожего примера',explain:'объяснение',board:'разбор на доске',draft:'черновик',how:'разбор решения'};
 const helpText=h=>Object.entries(h||{}).map(([k,n])=>HELP[k]+(n>1?` ×${n}`:'')).join(', ');
 const RES={self:'без помощи',help:'с помощью',no:'не решено',ok:'решено',time:'время вышло'};
-const levelName=id=>{const l=LESSONS.find(x=>x.id===id);return l?`«${l.title}», ${l.g} класс`:id};
+const levelName=id=>{const l=LESSONS.find(x=>x.id===id);return l?`«${l.title}», ${l.s==='m'?'математика, ':''}${l.g} класс`:id};
 function actResult(e){if(e.k==='z')return{ok:'решено, уровень пройден',no:'ответ неверный',time:'90 секунд не хватило',left:'выход, задача заменена'}[e.res]||'не закончено';
  if(e.res==='exit')return'выход из уровня';if(typeof e.res!=='number')return'не закончено';return`${e.res} из 5`+(e.res<PASS?', нужно ещё':e.wait?', осталась зачётная задача':', пройден')}
 function actView(e){const clock=new Date(e.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
  if(e.k==='in')return el('div',{class:'kv','data-entry':'in'},el('span',{},`${clock} · Вход в приложение`),el('b',{},dur(e.sec)));
- if(e.k==='dip')return el('div',{class:'kv','data-entry':'dip'},el('span',{},`${clock} · 🎓 Диплом за ${e.g} класс`));
+ if(e.k==='dip')return el('div',{class:'kv','data-entry':'dip'},el('span',{},`${clock} · 🎓 Диплом: ${SUBJ[e.s||'l'].toLowerCase()}, ${e.g} класс`));
  let n=0;const lines=e.tasks.map(k=>el('div',{class:'task'},
   el('div',{class:'kv'},el('b',{},k.w?'Вместе с учителем':e.k==='z'?'Зачётная задача':`Задача ${++n}`),el('span',{style:'text-align:right'},`${dur(k.sec)} · ${RES[k.r]||'без ответа'}`)),
   el('div',{},k.q),
