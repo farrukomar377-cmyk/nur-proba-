@@ -35,8 +35,8 @@ const balance=g=>i=>{const[x,y,z]=sh(['🍎','🍐','🍇','🍉','⭐','🌷'])
  const ask=g>=4?z:y,v=g>=4?c:b;return inp(S(`${ask} näçä deň?`,`Чему равно ${ask}?`,`What is ${ask} worth?`),v,{pic:lines.join('\n')})};
 const analogy=i=>{const[p,q]=sh(PAIRS);return ch(S('Meňzeşligi tap','Найди такую же связь','Find the matching pair'),[...new Set([p[3],p[1],q[1],q[3],p[0]])].slice(0,3),{pic:`${p[0]} → ${p[1]}\n${p[2]} → ❓`})};
 const days=g=>i=>{const d=R(0,6),n=g===2?R(2,5):R(8,g===3?20:60),back=g>=4&&i%2===1,r=((back?d-n:d+n)%7+7)%7;
- const q=back?S(`Şu gün ${DAYS[d].tk}. ${n} gün öň haýsy gündi?`,`Сегодня ${DAYS[d].ru}. Какой день был ${n} дн. назад?`,`Today is ${DAYS[d].en}. What day was it ${n} days ago?`)
-  :S(`Şu gün ${DAYS[d].tk}. ${n} günden soň haýsy gün bolar?`,`Сегодня ${DAYS[d].ru}. Какой день будет через ${n} дн.?`,`Today is ${DAYS[d].en}. What day will it be in ${n} days?`);
+ const q=back?S(`Şu gün ${DAYS[d].tk}. ${n} gün öň haýsy gündi?`,`Сегодня ${DAYS[d].ru}. Какой день был ${n} ${pl(n,'день','дня','дней')} назад?`,`Today is ${DAYS[d].en}. What day was it ${n} days ago?`)
+  :S(`Şu gün ${DAYS[d].tk}. ${n} günden soň haýsy gün bolar?`,`Сегодня ${DAYS[d].ru}. Какой день будет через ${n} ${pl(n,'день','дня','дней')}?`,`Today is ${DAYS[d].en}. What day will it be in ${n} days?`);
  return ch(q,[DAYS[r],DAYS[(r+1)%7],DAYS[(r+6)%7]])};
 const age=g=>i=>{const a=R(5,9),d=R(2,6),y=R(2,8),name=sh(NAMES),k=i%2;
  if(k===0)return inp(S(`${name[0]} ${a} ýaşynda. ${name[1]} ondan ${d} ýaş uly. ${y} ýyldan soň ${name[1]} näçe ýaşar?`,`${name[0]}: ${a} ${yrs(a)}. ${name[1]} на ${d} ${yrs(d)} старше. Какой возраст будет у ${name[1]} через ${y} ${yrs(y)}?`,`${name[0]} is ${a}. ${name[1]} is ${d} years older. How old will ${name[1]} be in ${y} years?`),a+d+y);

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Нур Мугаллым (проба)</title>
-<meta name="claude:search" content="Пробная версия приложения «Нур Мугаллым»: три уровня задач по логике для 1 класса с подсказками, озвучкой, дипломом и разделом для родителей.">
+<title>Нур Мугаллым</title>
+<meta name="claude:search" content="Нур Мугаллым: логика для 1–5 классов, по 10 уровней на класс, с подсказками, озвучкой, дипломом и разделом для родителей.">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -157,6 +157,7 @@ h3{margin:4px 0 0;font-size:1rem}
 @media (prefers-reduced-motion:no-preference){.stars span{animation:pop .5s both}}
 @keyframes pop{from{transform:scale(.7)}60%{transform:scale(1.12)}to{transform:scale(1)}}
 .tiles{grid-template-columns:1fr}.tiles .tile{max-height:200px}
+.magic{display:grid;grid-template-columns:repeat(3,64px);gap:4px;justify-content:center;font-size:1.4rem}.magic>span{display:grid;place-items:center;height:56px;border:2px solid var(--green);border-radius:8px}.magic>span img,.magic>span svg{width:32px;height:32px}
 </style>
 </head>
 <body>
@@ -164,11 +165,10 @@ h3{margin:4px 0 0;font-size:1rem}
 <script src="content.js"></script>
 <script src="logic.js"></script>
 <script src="why.js"></script>
+<script src="levels.js"></script>
 <script src="art.js"></script>
 <script src="board.js"></script>
-<script src="studio.js"></script>
 <script src="audio.js"></script>
-<script src="trial.js"></script>
 <script src="app.js"></script>
 <script>
 try{if('serviceWorker' in navigator&&!window.Capacitor?.isNativePlatform?.()){navigator.serviceWorker.register('sw.js').catch(()=>{});
