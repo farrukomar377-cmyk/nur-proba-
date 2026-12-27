@@ -473,6 +473,7 @@ function diploma(){run=null;const p=me();
   dock(btn(u('home'),daily,'primary huge')))}
 function resultText(){const p=me();return['Нур Мугаллым, проба',`Ребёнок: ${p.name}`,...LESSONS.map((l,i)=>{const r=p.done[l.id];return`Уровень ${i+1} «${t(l.title)}»: ${r?.tries?`${r.last} из 5, попыток ${r.tries}, ошибок ${r.errors}`:'не проходил(а)'}`}),`Минут в заданиях: ${Math.round(p.secs/60)}`].join('\n')}
 function shareResults(ev){const b=ev.currentTarget,text=resultText(),show=()=>{const x=el('textarea',{readonly:true,rows:7});x.value=text;b.after(x);x.select();b.disabled=true};
+ const P=sharer();if(P)return P.share({text}).catch(()=>{});
  if(navigator.share)return navigator.share({text}).catch(e=>{if(e?.name!=='AbortError')show()});
  navigator.clipboard?.writeText(text).then(()=>b.textContent='Скопировано',show)??show()}
 function allTk(){const a=new Set(),add=x=>{if(x&&typeof x==='object'&&x.tk)a.add(x.tk);else if(typeof x==='string'&&/[a-zäçňöşüýž]{2}/i.test(x))a.add(x)};

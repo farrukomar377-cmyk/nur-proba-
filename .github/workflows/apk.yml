@@ -1,0 +1,31 @@
+name: APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Файлы приложения
+        run: |
+          mkdir -p apk/www
+          cp -r *.js *.png index.html manifest.json teachers apk/www/
+      - run: npm ci && npx cap sync android
+        working-directory: apk
+      - run: chmod +x gradlew && ./gradlew assembleDebug
+        working-directory: apk/android
+      - name: Выложить файл для скачивания
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp apk/android/app/build/outputs/apk/debug/app-debug.apk NurMugallym-proba.apk
+          gh release delete proba-apk --yes --cleanup-tag || true
+          gh release create proba-apk NurMugallym-proba.apk --title "Нур Мугаллым, проба для Android" --notes "Пробная версия: три уровня логики для 1 класса."

@@ -171,7 +171,7 @@ h3{margin:4px 0 0;font-size:1rem}
 <script src="trial.js"></script>
 <script src="app.js"></script>
 <script>
-try{if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{if('serviceWorker' in navigator&&!window.Capacitor?.isNativePlatform?.()){navigator.serviceWorker.register('sw.js').catch(()=>{});
  navigator.serviceWorker.ready.then(()=>{if(localStorage.getItem('nmproba-off'))return;localStorage.setItem('nmproba-off','1');
   const d=document.createElement('div');d.textContent='✓ Сохранено: теперь работает без интернета';
   d.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:50;background:#0f6b4f;color:#fff;border-radius:12px;padding:12px;text-align:center;font-weight:700';

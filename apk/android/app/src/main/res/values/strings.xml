@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Нур Мугаллым</string>
+    <string name="title_activity_main">Нур Мугаллым</string>
+    <string name="package_name">tm.nurmugallym.proba</string>
+    <string name="custom_url_scheme">tm.nurmugallym.proba</string>
+</resources>
