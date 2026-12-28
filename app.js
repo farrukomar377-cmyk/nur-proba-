@@ -80,7 +80,7 @@ function whoScreen(){run=null;act=task=null;visit=null;screen(el('div',{class:'r
  btn('➕ Новый ученик',newProfile));adult=true}
 
 /* ---- карта уровней ---- */
-function map(){run=null;act=task=null;const p=me(),g=p.grade,list=levels(g),cur=list.find(l=>unlocked(l)&&!passed(l)),done=count(g);Voice.warm(["common",subjOf(p)+g,...(subjOf(p)==="e"?["en"]:[])]);
+function map(){afterGate=null;run=null;act=task=null;const p=me(),g=p.grade,list=levels(g),cur=list.find(l=>unlocked(l)&&!passed(l)),done=count(g);Voice.warm(["common",subjOf(p)+g,...(subjOf(p)==="e"?["en"]:[])]);
  const node=(l,i)=>{const open=unlocked(l),ok=passed(l),here=l===cur,r=rec(l);
   return el('div',{class:'skill'},el('button',{type:'button',class:'lesson'+(ok?' passed':'')+(here?' here':''),'data-id':l.id,disabled:!open,onclick:()=>openLevel(l),'aria-label':open?false:`${l.title}. Сначала пройди предыдущий уровень`},
    el('span',{class:'node','aria-hidden':'true'},ok?'✓':open?String(i+1):'🔒'),
@@ -93,7 +93,8 @@ function map(){run=null;act=task=null;const p=me(),g=p.grade,list=levels(g),cur=
   limitHit()?el('p',{class:'msg','data-limit':'1'},'На сегодня хватит. Отдохни и приходи завтра.'):null,
   el('div',{class:'card'},el('div',{class:'path'},list.map(node))),
   el('div',{class:'grid g2'},btn('👥 Ученик',whoScreen,'small',{'data-who':'1'}),btn('👪 Родителям',parentGate,'small',{'data-par':'1'})),
-  dock(complete(g)?btn('🎓 Мой диплом',()=>diploma(g,subjOf()),'primary huge',{'data-diploma':'1'}):cur?btn(`${done?'Продолжить':'Начать'}: ${cur.title}`,()=>openLevel(cur),'primary huge',{'data-continue':cur.id}):null));
+  dock(complete(g)?btn('🎓 Мой диплом',()=>diploma(g,subjOf()),'primary huge',{'data-diploma':'1'}):cur?btn(`${done?'Продолжить':'Начать'}: ${cur.title}`,()=>openLevel(cur),'primary huge',{'data-continue':cur.id}):null,
+   btn('👩‍🏫 Живой учитель онлайн',()=>{afterGate=liveScreen;parentGate()},'small',{'data-livemap':'1'})));
  document.querySelector('.lesson.here')?.scrollIntoView?.({block:'nearest'})}
 
 /* ---- уровень: объяснение, пример вместе, пять задач, зачётная ---- */
@@ -212,13 +213,16 @@ const miss=(err,text)=>{if(++tries>=5){tries=0;lockUntil=Date.now()+60000;err.te
 const clearPin=()=>{st.pin=null;st.rec=null;st.recSeen=false;delete st.resetAt;save()};
 const digits=(id,label,n,enter)=>el('input',{id,type:'password',inputmode:'numeric',maxlength:n,autocomplete:'off','aria-label':label,placeholder:label,onkeydown:e=>{if(e.key==='Enter')enter()}});
 function recScreen(){screen(el('h1',{},'Код восстановления'),el('div',{class:'card',style:'text-align:center'},el('div',{class:'big','data-code':'1'},st.rec),el('p',{},'Запишите его и храните отдельно от ребёнка. Он понадобится, если забудете код.')),
- dock(btn('Записал',()=>{st.recSeen=true;save();parentScreen()},'primary huge',{'data-recdone':'1'})));adult=true;back=map}
+ dock(btn('Записал',()=>{st.recSeen=true;save();enterParent()},'primary huge',{'data-recdone':'1'})));adult=true;back=map}
+/* куда идти после кода родителя */
+let afterGate=null;
+const enterParent=()=>{const next=afterGate||parentScreen;afterGate=null;next()};
 function parentGate(){run=null;act=task=null;if(st.resetAt&&Date.now()>=st.resetAt)clearPin();
  const err=el('p',{class:'err','aria-live':'polite'}),f=digits('pin','4 цифры',4,()=>go());
  function go(){if(Date.now()<lockUntil){err.textContent='Слишком много попыток. Подождите минуту.';return}if(!/^\d{4}$/.test(f.value)){err.textContent='Нужно 4 цифры';return}
   if(!st.pin){st.pin=f.value;st.rec=code6();st.recSeen=false;delete st.resetAt;save();return recScreen()}
   if(f.value!==st.pin)return miss(err,'Неверный код');
-  tries=0;delete st.resetAt;if(!st.rec){st.rec=code6();st.recSeen=false}save();st.recSeen?parentScreen():recScreen()}
+  tries=0;delete st.resetAt;if(!st.rec){st.rec=code6();st.recSeen=false}save();st.recSeen?enterParent():recScreen()}
  screen(el('h1',{},'Для родителей'),el('p',{},st.pin?'Введите код':'Придумайте код из 4 цифр, чтобы ребёнок не открывал этот раздел.'),f,err,
   st.resetAt?el('p',{class:'msg'},`Сброс кода будет доступен ${new Date(st.resetAt).toLocaleDateString('ru-RU')}.`):null,
   st.pin?btn('Забыли код?',forgotScreen,'small'):null,
