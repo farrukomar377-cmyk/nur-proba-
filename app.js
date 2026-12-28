@@ -26,9 +26,11 @@ const native=()=>window.Capacitor?.isNativePlatform?.()?window.Capacitor.Plugins
 const clip=text=>AUDIO[text];
 const canSay=()=>!!(native()||synth);
 function quiet(){playing?.pause();playing=null;hush()}
-function say(text){if(st.sound===false)return;try{const n=native();if(n){n.speak({text,lang:'ru-RU',rate:.85}).catch(()=>{});return}if(!synth)return;synth.cancel();const m=new SpeechSynthesisUtterance(text);m.lang='ru-RU';m.rate=.85;synth.speak(m)}catch(e){}}
-const sayBtn=text=>canSay()?btn('🔊 Слушать',()=>{const s=st.sound;st.sound=true;say(text);st.sound=s},'small listen'):null;
-const speakSoon=text=>{clearTimeout(voiceTimer);voiceTimer=setTimeout(()=>say(text),450)};
+const LATIN=/[A-Za-zÄäÖöÜüÝýŇňŞşŽžÇç]{2,}/;   // русским голосом такие слова читать нельзя
+function say(text,ln='ru'){if(st.sound===false||ln==='tk'||(ln==='ru'&&LATIN.test(text)))return;const code=ln==='en'?'en-US':'ru-RU';try{const n=native();if(n){n.speak({text,lang:code,rate:.85}).catch(()=>{});return}if(!synth)return;synth.cancel();const m=new SpeechSynthesisUtterance(text);m.lang=code;m.rate=.85;synth.speak(m)}catch(e){}}
+const sayNow=(text,ln)=>{const s=st.sound;st.sound=true;say(text,ln);st.sound=s};
+const sayBtn=(text,ln='ru',label='🔊 Слушать')=>canSay()&&ln!=='tk'&&!(ln==='ru'&&LATIN.test(text))?btn(label,()=>sayNow(text,ln),'small listen'):null;
+const speakSoon=(text,ln)=>{clearTimeout(voiceTimer);voiceTimer=setTimeout(()=>say(text,ln),450)};
 let actx=null;
 const NOTES={ok:[[523,0],[784,.11]],no:[[294,0]],win:[[523,0],[659,.1],[784,.2],[1047,.3]]};
 function sound(kind){if(st.sound===false)return;
@@ -48,7 +50,7 @@ const ava=p=>el('span',{class:'ava'},AVATARS.includes(p.avatar)?p.avatar:'⭐');
 const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<10||n%100>20)?b:c;
 
 /* ---- уровни и успехи ---- */
-const SUBJ={l:'Логика',m:'Математика'}, SUBJ_ICON={l:'🧩',m:'🔢'};
+const SUBJ={l:'Логика',m:'Математика',t:'Туркменский',e:'Английский'}, SUBJ_ICON={l:'🧩',m:'🔢',t:'📗',e:'🔤'};
 const subjects=g=>Object.keys(SUBJ).filter(s=>LESSONS.some(l=>l.g===g&&l.s===s));
 const subjOf=(p=me())=>p?.subj&&subjects(p.grade).includes(p.subj)?p.subj:'l';
 const levels=(g,s=subjOf())=>LESSONS.filter(l=>l.g===g&&l.s===s);
@@ -64,7 +66,7 @@ const secsToday=(p=me())=>{const d=p.log?.[today()];return d?.app??d?.sec??0};
 const limitHit=(p=me())=>p.limit>0&&secsToday(p)>=p.limit*60;
 
 /* ---- первые экраны ---- */
-function welcome(){screen(el('div',{class:'card welcome','data-welcome':'1'},el('div',{class:'duo'},teacher(null,'happy','mid','w'),teacher(null,'happy','mid','m')),el('h1',{},'Привет! Мы твои учителя.'),el('p',{},'Здесь задачи по логике. Смотри, слушай и думай.'),sayBtn('Привет! Мы твои учителя. Здесь задачи по логике.')),
+function welcome(){screen(el('div',{class:'card welcome','data-welcome':'1'},el('div',{class:'duo'},teacher(null,'happy','mid','w'),teacher(null,'happy','mid','m')),el('h1',{},'Привет! Мы твои учителя.'),el('p',{},'Здесь логика, математика и языки. Смотри, слушай и думай.'),sayBtn('Привет! Мы твои учителя. Здесь логика, математика и языки.')),
  dock(btn('Начать',()=>{st.intro=true;save();newProfile()},'primary huge',{'data-next':'1'})))}
 const gradePick=(cur,fn)=>{const box=el('div',{class:'grid g5'},[1,2,3,4,5].map(n=>btn(String(n),ev=>{fn(n);for(const b of box.children){b.classList.remove('sel');b.setAttribute('aria-pressed','false')}ev.currentTarget.classList.add('sel');ev.currentTarget.setAttribute('aria-pressed','true')},n===cur?'sel':'',{'data-grade':n,'aria-label':n+' класс','aria-pressed':String(n===cur)})));return box};
 const avatarPick=(cur,fn)=>{const box=el('div',{class:'grid g4 avatars'},AVATARS.map(a=>btn(a,ev=>{fn(a);for(const b of box.children)b.classList.remove('sel');ev.currentTarget.classList.add('sel')},a===cur?'sel':'',{'data-ava':a})));return box};
@@ -96,7 +98,8 @@ function map(){run=null;act=task=null;const p=me(),g=p.grade,list=levels(g),cur=
 /* ---- уровень: объяснение, пример вместе, пять задач, зачётная ---- */
 function openLevel(l){if(limitHit())return map();if(!License.allows(l))return License.paywall();const r=rec(l);if(r?.ready&&!r.passed)return zachetIntro(l);startLevel(l)}
 const figure=code=>{const d=el('div',{class:'figure'});d.innerHTML=code;return d};
-const key=k=>JSON.stringify([k.q,k.pic,k.svg,k.text,k.a,k.o&&k.o.slice().sort()]);
+const key=k=>JSON.stringify([k.q,k.pic,k.svg,k.text,k.a,k.word,k.o&&k.o.slice().sort(),k.p&&k.p.map(String).sort()]);
+const answerOf=k=>k.type==='input'?k.a:k.type==='match'?k.p.map(p=>p.join(' — ')).join(', '):t(k.o[0]);
 function startLevel(l){const tasks=l.build();run={l,together:tasks[0],queue:tasks.slice(1).map(task=>({task,scored:true})),pos:0,score:0,errors:0,seen:tasks.map(key)};actStart('lvl',l);intro()}
 function topBar(label){const x=btn('✕',askLeave,'small',{'aria-label':'Выйти','data-exit':'1'});back=askLeave;
  return el('div',{class:'top'},x,el('div',{class:'grow'},el('span',{class:'mute'},label)))}
@@ -105,7 +108,7 @@ function askLeave(){if(!run||run.over)return map();const kept=[...$app.childNode
  const close=()=>{overlays.pop();$app.replaceChildren(...kept);window.scrollTo(0,y);back=prev};
  quiet();overlays.push(close);$app.replaceChildren(el('div',{class:'band'}),el('div',{class:'card',style:'align-items:center;text-align:center','data-leave':'1'},teacher(run.l,'think','mid'),el('h1',{},'Выйти из уровня?'),el('p',{},'Задачи этого уровня начнутся заново.')),
   dock(btn('Остаться',close,'primary huge',{'data-stay':'1'}),btn('Выйти',()=>{overlays.pop();actEnd('exit');map()},'',{'data-quit':'1'})))}
-function intro(){const l=run.l,s=l.show[0];screen(topBar('Смотри и слушай'),el('h1',{},l.title),el('div',{class:'card'},el('div',{class:'row'},teacher(l,'explain'),el('p',{style:'flex:1;min-width:150px'},s.t)),bigNode(s.big),sayBtn(s.t)),boardBtn(l),
+function intro(){const l=run.l,s=l.show[0];screen(topBar('Смотри и слушай'),el('h1',{},l.title),l.show.map((x,i)=>el('div',{class:'card'},el('div',{class:'row'},i?null:teacher(l,'explain'),el('p',{style:'flex:1;min-width:150px'},x.t)),bigNode(x.big),sayBtn(x.t),x.say&&x.lang==='en'?sayBtn(x.say,'en','🔊 По-английски'):null)),boardBtn(l),
  dock(btn('Дальше',together,'primary huge',{'data-next':'1'})));back=askLeave;speakSoon(s.t)}
 function together(){taskScreen({task:run.together,scored:false},{together:true,done:step})}
 function step(){if(run.pos>=run.queue.length)return finish();taskScreen(run.queue[run.pos],{done:()=>{run.pos++;step()}})}
@@ -120,11 +123,11 @@ function taskScreen(item,{together=false,timed=false,done}){const task=item.task
  const marks=()=>dots.replaceChildren(...run.queue.map(q=>el('span',{class:'dot '+(q.res||'')+(q===item?' cur':'')},q.res==='ok'?'✓':'')));
  const sol=solve(l,task);
  taskStart(task,together);
- const card=(title,k,steps,attr)=>el('div',{class:'card example',[attr]:'1'},el('h2',{},title),k?el('div',{class:'grid'},k.text?el('p',{class:'text'},t(k.text)):null,el('p',{},el('b',{},k.q)),k.pic?picNode(k.kind||l.type,k.pic):null,k.svg?figure(k.svg):null):null,steps.map(stepNode));
+ const card=(title,k,steps,attr)=>el('div',{class:'card example',[attr]:'1'},el('h2',{},title),k?el('div',{class:'grid'},k.text?el('p',{class:'text'},t(k.text)):null,el('p',{},el('b',{},k.q)),k.pic?picNode(k.kind||l.type,k.pic):null,k.svg?figure(k.svg):null,k.word?el('div',{class:'big'},k.word):null):null,steps.map(stepNode));
  /* похожий пример с другим ответом, чтобы не выдать ответ на текущую задачу */
  const similar=()=>{const pool=Array.from({length:40},()=>l.make(R(0,5))).filter(k=>(k.kind||l.type)===type&&key(k)!==key(task));
-  const ans=k=>k.type==='input'?k.a:t(k.o[0]);return pool.find(k=>ans(k)!==ans(task))||pool[0]};
- let exampleShown=false;const showExample=()=>{if(exampleShown)return;const k=similar(),w=k&&solve(l,k);if(!w)return;exampleShown=true;if(wrong>1)helpUsed('example');help.replaceChildren(card('Похожий пример',k,w.s,'data-example'))};
+  return pool.find(k=>answerOf(k)!==answerOf(task))||pool[0]};
+ let exampleShown=false;const showExample=()=>{if(exampleShown)return;const k=similar();if(!k)return;const w=solve(l,k)||(l.s==='t'||l.s==='e'?{s:[{t:'Верный ответ в этом примере',m:answerOf(k)}]}:null);if(!w)return;exampleShown=true;if(wrong>1)helpUsed('example');help.replaceChildren(card('Похожий пример',k,w.s,'data-example'))};
  if(!together&&!timed){
   /* шаги решения без последнего: как думать, но не сам ответ */
   const steps=sol?.s.slice(0,-1)||[];if(steps.length){let n=0,box=null;const b=btn('👣 Подсказать шаг',()=>{if(locked||n>=steps.length)return;peeked=true;if(!box){box=card('Решение по шагам',null,[],'data-steps');box.append(el('p',{class:'mute'},'Это задание не засчитается.'));help.append(box)}box.append(stepNode(steps[n++]));if(n===steps.length)b.remove()},'small',{'data-step':'1'});tools.append(b)}}
@@ -139,12 +142,22 @@ function taskScreen(item,{together=false,timed=false,done}){const task=item.task
    tools.append(btn('📘 Похожий пример',ev=>{ev.currentTarget.remove();showExample()},'small',{'data-similar':'1'}),btn('📖 Объяснение',()=>explainScreen(l),'small',{'data-explainbtn':'1'}));return false}
   end(false);const again=!together&&item.scored;if(again)run.queue.push({task:l.make(run.pos),scored:false});
   react('💡',again?'Разберём похожий пример. Потом будет новое задание.':'Разберём похожий пример.');exampleShown=false;showExample();marks();next();return true};
- if(task.type==='choice'){const right=task.o[0];
+ if(task.type==='choice'||task.type==='listen'){const right=task.o[0];
+  if(task.type==='listen'){const word=el('div',{class:'big'},task.word);
+   if(task.lang==='en'&&canSay()){body.append(sayBtn(task.word,'en','🔊 Послушать слово'),btn('👀 Показать слово',ev=>{ev.currentTarget.replaceWith(word)},'small',{'data-peek':'1'}));speakSoon(task.word,'en')}
+   else body.append(word)}
   const judge=(o,b)=>{if(locked)return;taskAnswer(t(o),o===right);if(o===right){b.classList.remove('sel');b.classList.add('ok');good()}else{b.classList.remove('sel');b.classList.add('no');b.disabled=true;bad()}};
   body.append(el('div',{class:'grid'+(task.o.every(o=>t(o).length<6)?' g2':'')},sh(task.o).map((o,n)=>el('button',{type:'button',class:'opt','data-ok':o===right?'1':'0',onclick:ev=>{if(locked)return;const b=ev.currentTarget;
     if(!twoStep)return judge(o,b);body.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');chosen={o,b};checkBtn.disabled=false}},
    twoStep?el('span',{class:'letter','aria-hidden':'true'},'АБВГДЕ'[n]):null,t(o)))));
   if(twoStep){checkBtn=btn('Проверить',()=>{if(locked||!chosen)return;const{o,b}=chosen;chosen=null;checkBtn.disabled=true;judge(o,b)},'primary',{'data-check':'1'});checkBtn.disabled=true;foot.append(checkBtn)}}
+ else if(task.type==='match'){let sel=null,left=task.p.length;
+  const col=side=>el('div',{class:'grid'},sh(task.p).map(p=>el('button',{type:'button',class:'opt','data-side':side,'data-k':p[0],onclick:ev=>{if(locked)return;const b=ev.currentTarget;
+    if(side===0){body.querySelectorAll('[data-side="0"]').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=b;return}
+    if(!sel)return;const a=sel;sel=null;a.classList.remove('sel');
+    if(a.dataset.k===b.dataset.k){a.classList.add('ok');b.classList.add('ok');a.disabled=b.disabled=true;if(--left===0){taskAnswer('все пары',true);good()}}
+    else{taskAnswer(`${a.textContent} — ${p[1]}`,false);bad()}}},p[side])));
+  body.append(el('div',{class:'grid g2'},col(0),col(1)))}
  else{const f=el('input',{id:'ans',inputmode:'numeric',autocomplete:'off','aria-label':'Твой ответ',placeholder:'Твой ответ','data-a':task.a});
   const go=()=>{if(locked)return;const v=f.value.replace(/\s/g,'');if(!v)return;taskAnswer(v,v===task.a);if(v===task.a)good();else if(!bad())f.select()};
   f.onkeydown=e=>{if(e.key==='Enter')go()};body.append(f);foot.append(btn('Проверить',go,'primary',{'data-check':'1'}))}

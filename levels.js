@@ -164,7 +164,8 @@ const GRADES={
  lv('code','Шифр','Каждую букву заменили соседней по алфавиту.','КОТ → ЛПУ','Выпиши алфавит рядом со словом.','Замени первую букву и посмотри, какие ответы подходят.',code),
  Rev(5),Days(5)]};
 
-LESSONS.length=0;for(const k of Object.keys(UNITS))delete UNITS[k];
+// из content.js берём только английский, остальное заменяют новые уроки
+LESSONS.splice(0,LESSONS.length,...LESSONS.filter(l=>l.s==='e'));for(const k of Object.keys(UNITS))if(!k.endsWith('e'))delete UNITS[k];
 for(const[grade,list]of Object.entries(GRADES)){const g=+grade,parts=list.slice();
  let order_=[];const mixMake=i=>{if(i===0||!order_.length)order_=sh(parts);const src=order_[i%order_.length],k=src.make(i);k.kind=src.type;k.hints=src.hints;return k};
  list.push(lv('mix','Большое испытание','Здесь задачи всех видов. Читай внимательно.','🏆','Вспомни, как решались такие задачи.','Не спеши и проверь ответ.',mixMake));
