@@ -17,7 +17,7 @@ jobs:
       - name: Файлы приложения
         run: |
           mkdir -p apk/www
-          cp -r *.js *.css *.png index.html manifest.json teachers apk/www/
+          cp -r *.js *.css *.png index.html manifest.json teachers voice apk/www/
       - run: npm ci && npx cap sync android
         working-directory: apk
       - run: chmod +x gradlew && ./gradlew assembleDebug
@@ -28,4 +28,4 @@ jobs:
         run: |
           cp apk/android/app/build/outputs/apk/debug/app-debug.apk NurMugallym-proba.apk
           gh release delete proba-apk --yes --cleanup-tag || true
-          gh release create proba-apk NurMugallym-proba.apk --title "Нур Мугаллым, для Android" --notes "Логика для 1–5 классов, по 10 уровней на класс."
+          gh release create proba-apk NurMugallym-proba.apk --title "Нур Мугаллым, для Android" --notes "Логика, математика, туркменский и английский, 1–5 классы."

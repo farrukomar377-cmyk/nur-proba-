@@ -42,10 +42,10 @@ function boardScript(l){const b=boardExample(l),tk=x=>x==null?'':typeof x==='str
 const WORDS={ru:{'·':'умножить на',':':'разделить на','−':'минус','=':'равно','>':'больше','<':'меньше'},en:{'·':'times',':':'divided by','−':'minus','=':'equals','>':'is greater than','<':'is less than'}};
 const readable=x=>x.replace(/ ([·:−=<>]) /g,(m,c)=>` ${WORDS[lang][c]} `).replace(/→/g,',');
 /* голос телефона для русского и английского; обещание завершается, когда фраза прочитана */
-function speak(text,k=1){return new Promise(done=>{try{const n=native(),code=lang==='en'?'en-US':'ru-RU';
+function speak(text,k=1){const ids=Voice.find(text,lang==='en'?'en':'ru');if(ids)return Voice.play(ids,k);return new Promise(done=>{try{const n=native(),code=lang==='en'?'en-US':'ru-RU';
  if(n){n.speak({text,lang:code,rate:.85*k}).then(done,done);return}
  if(!synth){done();return}const m=new SpeechSynthesisUtterance(text);m.lang=code;m.rate=.85*k;m.onend=m.onerror=done;synth.speak(m);setTimeout(done,(2500+text.length*110)/k)}catch(e){done()}})}
-const hush=()=>{try{synth?.cancel();native()?.stop?.()?.catch?.(()=>{})}catch(e){}};
+const hush=()=>{try{Voice.stop();synth?.cancel();native()?.stop?.()?.catch?.(()=>{})}catch(e){}};
 
 function boardScreen(l){const{k,w}=boardExample(l),src=lang==='tk'?clip(boardKey(l)):null,audio=src?new Audio(src):null;
  const part=(text,node)=>({text,node,len:text?text.length:14});

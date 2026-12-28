@@ -27,9 +27,10 @@ const clip=text=>AUDIO[text];
 const canSay=()=>!!(native()||synth);
 function quiet(){playing?.pause();playing=null;hush()}
 const LATIN=/[A-Za-zÄäÖöÜüÝýŇňŞşŽžÇç]{2,}/;   // русским голосом такие слова читать нельзя
-function say(text,ln='ru'){if(st.sound===false||ln==='tk'||(ln==='ru'&&LATIN.test(text)))return;const code=ln==='en'?'en-US':'ru-RU';try{const n=native();if(n){n.speak({text,lang:code,rate:.85}).catch(()=>{});return}if(!synth)return;synth.cancel();const m=new SpeechSynthesisUtterance(text);m.lang=code;m.rate=.85;synth.speak(m)}catch(e){}}
+function say(text,ln='ru'){if(st.sound===false||ln==='tk')return;const ids=Voice.find(text,ln);quiet();if(ids){Voice.play(ids).then(ok=>{if(!ok)phoneSay(text,ln)});return}phoneSay(text,ln)}
+function phoneSay(text,ln){if(st.sound===false||(ln==='ru'&&LATIN.test(text)))return;const code=ln==='en'?'en-US':'ru-RU';try{const n=native();if(n){n.speak({text,lang:code,rate:.85}).catch(()=>{});return}if(!synth)return;synth.cancel();const m=new SpeechSynthesisUtterance(text);m.lang=code;m.rate=.85;synth.speak(m)}catch(e){}}
 const sayNow=(text,ln)=>{const s=st.sound;st.sound=true;say(text,ln);st.sound=s};
-const sayBtn=(text,ln='ru',label='🔊 Слушать')=>canSay()&&ln!=='tk'&&!(ln==='ru'&&LATIN.test(text))?btn(label,()=>sayNow(text,ln),'small listen'):null;
+const sayBtn=(text,ln='ru',label='🔊 Слушать')=>ln!=='tk'&&(Voice.find(text,ln)||canSay()&&!(ln==='ru'&&LATIN.test(text)))?btn(label,()=>sayNow(text,ln),'small listen'):null;
 const speakSoon=(text,ln)=>{clearTimeout(voiceTimer);voiceTimer=setTimeout(()=>say(text,ln),450)};
 let actx=null;
 const NOTES={ok:[[523,0],[784,.11]],no:[[294,0]],win:[[523,0],[659,.1],[784,.2],[1047,.3]]};
@@ -79,7 +80,7 @@ function whoScreen(){run=null;act=task=null;visit=null;screen(el('div',{class:'r
  btn('➕ Новый ученик',newProfile));adult=true}
 
 /* ---- карта уровней ---- */
-function map(){run=null;act=task=null;const p=me(),g=p.grade,list=levels(g),cur=list.find(l=>unlocked(l)&&!passed(l)),done=count(g);
+function map(){run=null;act=task=null;const p=me(),g=p.grade,list=levels(g),cur=list.find(l=>unlocked(l)&&!passed(l)),done=count(g);Voice.warm(["common",subjOf(p)+g,...(subjOf(p)==="e"?["en"]:[])]);
  const node=(l,i)=>{const open=unlocked(l),ok=passed(l),here=l===cur,r=rec(l);
   return el('div',{class:'skill'},el('button',{type:'button',class:'lesson'+(ok?' passed':'')+(here?' here':''),'data-id':l.id,disabled:!open,onclick:()=>openLevel(l),'aria-label':open?false:`${l.title}. Сначала пройди предыдущий уровень`},
    el('span',{class:'node','aria-hidden':'true'},ok?'✓':open?String(i+1):'🔒'),
@@ -144,7 +145,7 @@ function taskScreen(item,{together=false,timed=false,done}){const task=item.task
   react('💡',again?'Разберём похожий пример. Потом будет новое задание.':'Разберём похожий пример.');exampleShown=false;showExample();marks();next();return true};
  if(task.type==='choice'||task.type==='listen'){const right=task.o[0];
   if(task.type==='listen'){const word=el('div',{class:'big'},task.word);
-   if(task.lang==='en'&&canSay()){body.append(sayBtn(task.word,'en','🔊 Послушать слово'),btn('👀 Показать слово',ev=>{ev.currentTarget.replaceWith(word)},'small',{'data-peek':'1'}));speakSoon(task.word,'en')}
+   if(task.lang==='en'&&(canSay()||Voice.find(task.word,'en'))){body.append(sayBtn(task.word,'en','🔊 Послушать слово'),btn('👀 Показать слово',ev=>{ev.currentTarget.replaceWith(word)},'small',{'data-peek':'1'}));speakSoon(task.word,'en')}
    else body.append(word)}
   const judge=(o,b)=>{if(locked)return;taskAnswer(t(o),o===right);if(o===right){b.classList.remove('sel');b.classList.add('ok');good()}else{b.classList.remove('sel');b.classList.add('no');b.disabled=true;bad()}};
   body.append(el('div',{class:'grid'+(task.o.every(o=>t(o).length<6)?' g2':'')},sh(task.o).map((o,n)=>el('button',{type:'button',class:'opt','data-ok':o===right?'1':'0',onclick:ev=>{if(locked)return;const b=ev.currentTarget;
