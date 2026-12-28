@@ -14,10 +14,11 @@ const Voice=(()=>{
  const unlock=()=>{if(open)return;open=true;if(done)return;el.src='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';el.play().catch(()=>{open=false})};
  for(const e of['touchend','click'])addEventListener(e,unlock,true);
  // обещание: true — прозвучало или остановлено, false — записи нет (например, без интернета)
- function play(ids,rate=1){stop();const mine=token;return new Promise(res=>{done=res;let i=0;
+ function play(ids,rate=1){rate*=.92;   // чуть медленнее, чтобы ребёнок успевал
+  stop();const mine=token;return new Promise(res=>{done=res;let i=0;
    const end=ok=>{if(mine!==token)return;done=null;res(ok)};
    const next=()=>{if(mine!==token)return;if(i>=ids.length)return end(true);
-    url(ids[i++]).then(u=>{if(mine!==token)return;el.src=u;el.playbackRate=rate;el.onended=()=>setTimeout(next,200);el.onerror=()=>end(false);el.play().catch(()=>end(false))},()=>end(false))};
+    url(ids[i++]).then(u=>{if(mine!==token)return;el.src=u;el.defaultPlaybackRate=el.playbackRate=rate;el.onended=()=>setTimeout(next,200);el.onerror=()=>end(false);el.play().catch(()=>end(false))},()=>end(false))};
    next()})}
  // заранее сохранить записи раздела, чтобы голос работал без интернета
  const warmed=new Set();
