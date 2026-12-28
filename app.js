@@ -162,7 +162,7 @@ function finish(){const l=run.l,r=record(l),score=run.score,ok=score>=PASS;run.o
  if(ok&&!r.passed)return zachetIntro(l,`Самостоятельно решено ${score} из 5. Осталась зачётная задача.`);
  if(ok)return levelDone(l,score);
  screen(el('div',{class:'card',style:'align-items:center;text-align:center','data-finish':`${score}/5`},stage(l,'cheer'),el('h1',{},'Чуть-чуть не хватило'),el('p',{},`Самостоятельно решено ${score} из 5. Нужно ${PASS}.`),el('p',{class:'mute'},'Новые задачи уже ждут.')),
-  btn('К уровням',map),dock(btn('Ещё раз',()=>openLevel(l),'primary huge',{'data-again':'1'})))}
+  btn('К уровням',map),dock(btn('Ещё раз',()=>openLevel(l),'primary huge',{'data-again':'1'})));back=map}
 let timer=null;
 function stopTimer(){clearInterval(timer);timer=null;if(run)run.timed=false}
 function zachetIntro(l,note){act=task=null;run={l,over:true,queue:[],pos:0,score:0,errors:0};
@@ -252,7 +252,14 @@ function parentScreen(){run=null;const p=migrate(me()),w=week(p),max=Math.max(1,
 
 /* ---- запуск ---- */
 const appPlugin=window.Capacitor?.isNativePlatform?.()?window.Capacitor.Plugins?.App:null;
-appPlugin?.addListener('backButton',()=>{if(overlays.length)overlays.at(-1)();else if(run&&!run.over)askLeave();else if(back)back();else appPlugin.exitApp()});
+/* шаг назад: кнопка Android и взмах пальцем слева направо */
+function goBack(){if(overlays.length)overlays.at(-1)();else if(run&&!run.over)askLeave();else if(back)back();else return false;return true}
+appPlugin?.addListener('backButton',()=>{if(!goBack())appPlugin.exitApp()});
+let swipe=null;
+addEventListener('touchstart',e=>{const p=e.touches[0];swipe=e.touches.length===1&&!e.target.closest?.('canvas,input,textarea')?{x:p.clientX,y:p.clientY,at:Date.now()}:null},{passive:true});
+addEventListener('touchcancel',()=>{swipe=null},{passive:true});
+addEventListener('touchend',e=>{const s=swipe;swipe=null;if(!s||run?.timed)return;   // в зачётной на время случайный взмах не должен менять задачу
+ const p=e.changedTouches[0],dx=p.clientX-s.x,dy=p.clientY-s.y;if(dx>70&&Math.abs(dy)<dx/2&&Date.now()-s.at<700)goBack()},{passive:true});
 const begin=()=>st.profiles.length?(me()?map():whoScreen()):st.intro?newProfile():welcome();
 async function boot(){const P=prefs();if(P){try{const{value}=await Promise.race([P.get({key:KEY}),new Promise((ok,no)=>setTimeout(no,3000))]);
   const d=value&&JSON.parse(value);prefsReady=true;

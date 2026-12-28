@@ -21,8 +21,8 @@ function bigNode(x,long=x.length>24){const m=COL.exec(x),cls='big'+(long?' long'
 
 /* ---- окно поверх задания: задание не теряется ---- */
 const overlays=[];let stopSound=null;
-function overlay(label,...kids){const kept=[...$app.childNodes],y=window.scrollY;
- const close=()=>{stopSound?.();stopSound=null;overlays.pop();$app.replaceChildren(...kept);window.scrollTo(0,y)};
+function overlay(label,...kids){const kept=[...$app.childNodes],y=window.scrollY,prev=back;
+ const close=()=>{stopSound?.();stopSound=null;overlays.pop();$app.replaceChildren(...kept);window.scrollTo(0,y);back=prev};
  overlays.push(close);
  screen(el('div',{class:'row between'},btn('✕',close,'small',{'aria-label':u('back'),'data-close':'1'}),el('span',{class:'mute'},label)),...kids,dock(btn(u('back'),close,'primary huge',{'data-close':'1'})));}
 
