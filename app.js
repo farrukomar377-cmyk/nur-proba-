@@ -188,7 +188,7 @@ function levelDone(l,score){const g=l.g,s=l.s,list=levels(g,s),next=list[list.in
 function diploma(g,s='l'){run=null;act=task=null;
  if(!License.namedDiploma(s)){screen(el('div',{class:'card pw-lock','data-nodip':s},el('div',{class:'big'},'🎓'),el('h1',{},'Все уровни пройдены!'),el('p',{},'Именной диплом по этому предмету входит в тариф на 270 дней. Позови родителей.')),dock(btn('Я родитель',parentGate,'primary huge'),btn('К уровням',map,'small')));back=map;return}
  const p=me(),d=p.dip=p.dip||{},at=s==='l'?g:s+g;if(!d[at]){d[at]=Date.now();push(p,{k:'dip',g,s,at:d[at]})}save();const date=new Date(d[at]).toLocaleDateString('ru-RU');
- screen(el('div',{class:'card','data-dip':at,style:'align-items:center;text-align:center;border:4px double var(--gold)'},logo(),el('h1',{},'Диплом'),el('p',{},'Нур Мугаллым'),el('h2',{},p.name),el('p',{},`Пройдены все 10 уровней: ${SUBJ[s].toLowerCase()}, ${g} класс`),stage(null,'happy'),el('p',{class:'mute'},date)),
+ screen(el('div',{class:'card','data-dip':at,style:'align-items:center;text-align:center;border:4px double var(--gold)'},logo(),el('h1',{},'Диплом'),el('p',{},'Нур Мугаллым'),el('h2',{},p.name),el('p',{},`Пройдены все ${levels(g,s).length} уровней: ${SUBJ[s].toLowerCase()}, ${g} класс`),stage(null,'happy'),el('p',{class:'mute'},date)),
   g<5?el('p',{class:'mute'},`Родитель может перевести тебя в ${g+1} класс в разделе «Родителям».`):null,s==='l'?License.offer():null,dock(btn('К уровням',map,'primary huge')));back=map}
 
 /* ---- раздел родителя ---- */
